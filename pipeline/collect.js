@@ -1,0 +1,71 @@
+/* Device Performance · in-page collector for TSM Inventory (inv.true.th)
+   Run on: http://inv.true.th/inventory/?menu=re/reports&param=daily_sales&shop_code=80100805&queue_id=_&channel=INTRANET
+   Usage (javascript tool, top-level await):
+     const s=await (await fetch('https://goodkz1994.github.io/Device-Performance-Dec-26/pipeline/collect.js?'+Date.now())).text(); eval(s);
+     await __dv.run()            // -> {asof,lastbill,chunks,...}
+     __dv.chunk(0) ... chunk(n-1) // each returns ['#P<i>', lines..., '#END', padding...]  (padding makes the tool persist the output to a file)
+   Output lines (joined by ';' inside strings):
+     M|asof|lastbill|monthStart
+     S|shop|key|aq|an|dq|dn|lq|ln     key = prodmap index, or c<code> for products not in prodmap
+     D|shop|brand|q1.q2....          daily qty for days 1..today of the month
+     K|shop|key|sq|sv                stock (net balance) excluding DEMO
+     U|code|description              products not in prodmap (sales or stock)
+*/
+window.__dv=(function(){
+  const PAGES='https://goodkz1994.github.io/Device-Performance-Dec-26/pipeline/';
+  const BR={IPH:'IPHONE',SS:'SAMSUNG',ADC:'ALLDOCUBE'};
+  const OK=new Set(['SAMSUNG','OPPO','VIVO','XIAOMI','HONOR','HUAWEI','REALME','INFINIX','TECNO','ALLDOCUBE','IPHONE']);
+  const brand=d=>{const f=d.split(',');if(f[0]==='IPAD')return 'IPAD';const t=(f[1]||'').split(' ')[0].toUpperCase();const b=BR[t]||t;return OK.has(b)?b:'OTHER'};
+  const isDev=d=>{const p=d.split(',')[0];return p==='H/S'||p==='IPAD'};
+  function parse(t){const out=[];let row=[],f='',q=false;for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c=='"'){if(t[i+1]=='"'){f+='"';i++}else q=false}else f+=c}else if(c=='"')q=true;else if(c==','){row.push(f);f=''}else if(c=='\n'){row.push(f.replace(/\r$/,''));out.push(row);row=[];f=''}else f+=c}if(f||row.length){row.push(f);out.push(row)}return out}
+  const ddmmyyyy=d=>String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+d.getFullYear();
+  const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  function billParse(s){const m=s.match(/^(\d+)\/(\d+)\/(\d{4})\s+(\d+):(\d+):(\d+)\s*(AM|PM)?/i);if(!m)return null;let h=+m[4];if(m[7]){const pm=m[7].toUpperCase()==='PM';if(pm&&h<12)h+=12;if(!pm&&h===12)h=0}return{d:new Date(+m[3],+m[1]-1,+m[2]),hm:String(h).padStart(2,'0')+':'+m[5]}}
+  function templateUrl(){
+    if(typeof ExecReport!=='function'||typeof ShowReportDialog!=='function')throw new Error('Open the TSM daily_sales report page first');
+    const c=document.getElementById('tex_company');if(c)c.value='1003';
+    const orig=ShowReportDialog;let U=null;window.ShowReportDialog=ShowReportDialog=function(cap,u){U=(user.report_url||'')+u};
+    try{ExecReport(true)}finally{window.ShowReportDialog=ShowReportDialog=orig}
+    if(!U)throw new Error('Could not build report URL');return new URL(U,location.href)}
+  let OUT=null;
+  async function run(asofStr){
+    const meta=await (await fetch(PAGES+'prodmap.json?'+Date.now())).json();
+    const MAP=meta.map,KEYS=meta.keys;
+    const today=asofStr?new Date(asofStr+'T00:00:00'):new Date(new Date().getFullYear(),new Date().getMonth(),new Date().getDate());
+    const ms=new Date(today.getFullYear(),today.getMonth(),1);const lw=new Date(today);lw.setDate(lw.getDate()-7);
+    const from=lw<ms?lw:ms;const nd=today.getDate();
+    const base=templateUrl();
+    const u=new URL(base);u.searchParams.set('report','daily_sales');u.searchParams.set('company','1003');u.searchParams.set('date_from',ddmmyyyy(from));u.searchParams.set('date_to',ddmmyyyy(today));u.searchParams.set('csv','1');
+    const R=parse(await (await fetch(u.toString(),{credentials:'include'})).text());const H=R.shift();const ix=n=>H.indexOf(n);
+    const S={},Dc={},U={},LWB=[];let last='00:00',n=0;
+    const keyOf=(code,d)=>{const k=MAP[code.slice(4)];if(k===undefined){U[code]=d;return 'c'+code}return k};
+    for(const x of R){if(x.length<H.length)continue;const d=x[ix('DESCRIPTION')];if(!isDev(d))continue;const b=billParse(x[ix('BILL_DATE')]);if(!b)continue;
+      const sg=x[ix('ORDER_STATUS')]==='CreditNote'?-1:1;const q=sg*(+x[ix('QTY')]),v=sg*(+x[ix('NET_AMOUNT')]);const shop=x[ix('SHOP_CODE')];const code=x[ix('PRODUCT_CODE')];
+      const isM=b.d>=ms&&b.d<=today,isT=ymd(b.d)===ymd(today),isL=ymd(b.d)===ymd(lw);
+      if(!isM&&!isL)continue;const k=keyOf(code,d);if(k===-1&&!isM)continue;
+      if(isL){LWB.push([shop,k,q,v,b.hm]);continue}
+      n++;const sk=shop+'|'+k;const a=S[sk]||(S[sk]=[0,0,0,0,0,0]);a[0]+=q;a[1]+=v;if(isT){a[2]+=q;a[3]+=v;if(b.hm>last)last=b.hm}
+      const dk=shop+'|'+brand(d);const c=Dc[dk]||(Dc[dk]=new Array(nd).fill(0));c[b.d.getDate()-1]+=q}
+    for(const [shop,k,q,v,hm] of LWB){if(hm>last)continue;const sk=shop+'|'+k;const a=S[sk]||(S[sk]=[0,0,0,0,0,0]);a[4]+=q;a[5]+=v}
+    // stock
+    const su=new URL(base);for(const k of [...su.searchParams.keys()])su.searchParams.delete(k);
+    for(const [k,v] of Object.entries({report:'stock_balance_summary_by_product_report',category:'All',product:'All',shop:'All',shop_name:'',price:'>=0',qty:'>0',user:base.searchParams.get('user')||'',csv:'1'}))su.searchParams.set(k,v);
+    const st=(await (await fetch(su.toString(),{credentials:'include'})).text()).split(/\r?\n/);const K={};
+    for(const l of st){if(!l.startsWith('"8'))continue;const f=l.slice(1,-1).split('","');if(f.length<10)continue;const d=f[3];if(!isDev(d))continue;const q=+f[9];if(!(q>0))continue;
+      if(/\bDEMO\b/i.test(d))continue;const k=keyOf(f[2],d);if(k===-1)continue;const kk=f[0]+'|'+k;const a=K[kk]||(K[kk]=[0,0]);a[0]+=q;a[1]+=q*(+f[5]||0)}
+    const lines=['M|'+ymd(today)+'|'+last+'|'+ymd(ms)];
+    for(const [k,a] of Object.entries(S))lines.push('S|'+k+'|'+a.map(Math.round).join('|'));
+    for(const [k,a] of Object.entries(Dc))lines.push('D|'+k+'|'+a.map(v=>v||'').join('.').replace(/\.+$/,''));
+    for(const [k,a] of Object.entries(K))lines.push('K|'+k+'|'+a.map(Math.round).join('|'));
+    for(const [c,d] of Object.entries(U))lines.push('U|'+c+'|'+d.replace(/[;|"]/g,' '));
+    // pack: strings <= 800 chars, chunks <= 40000 chars
+    const strs=[];let cur='';for(const l of lines){if(cur&&cur.length+l.length+1>800){strs.push(cur);cur=''}cur+=(cur?';':'')+l}if(cur)strs.push(cur);
+    const chunks=[];let c=[],len=0;for(const s of strs){if(len+s.length>40000){chunks.push(c);c=[];len=0}c.push(s);len+=s.length+8}chunks.push(c);
+    OUT=chunks;
+    return {asof:ymd(today),lastbill:last,salesRows:n,lines:lines.length,unknown:Object.keys(U).length,chunks:chunks.length,qtyMTD:Object.values(S).reduce((s,a)=>s+a[0],0),qtyToday:Object.values(S).reduce((s,a)=>s+a[2],0),stockQty:Object.values(K).reduce((s,a)=>s+a[0],0)};
+  }
+  const PAD=Array.from({length:60},(_,i)=>'filler line number '+i+' '+'lorem ipsum dolor sit amet '.repeat(30));
+  function chunk(i){if(!OUT)throw new Error('run() first');return ['#P'+i,...OUT[i],'#END',...PAD]}
+  return {run,chunk};
+})();
+'collector ready';

@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Device Performance Dec 26</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: retail ops workbench, calm and numeric — sibling of GIA Sales
+   IDEA: the morning device sales sheet a regional manager prints
+   PICTURE: KPI row + ranked area bars + brand/model grid
+   COLOUR/TYPE: #F8FAFC ground, white cards, green/amber/red status; Sarabun
+   LAYOUT: top nav, pastel header band, filters, cards, charts, sticky tables */
+:root{color-scheme:light;--bg:#F8FAFC;--card:#fff;--ink:#0F172A;--mut:#64748B;--line:#E2E8F0;--soft:#F1F5F9;--g:#10B981;--y:#F59E0B;--r:#EF4444;--r2:#F87171;--b:#3B82F6;--pill:#E0EDFF;--pillt:#1E3A8A;--hq:#E0F2FE;--ha:#E2E8F0;--tot:#CBD5E1;--hov:#EFF6FF;--band:linear-gradient(100deg,#DCFCE7 0%,#E0F2FE 50%,#EDE9FE 100%)}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0B1220;--card:#111A2E;--ink:#E2E8F0;--mut:#94A3B8;--line:#24324D;--soft:#17223A;--pill:#1E2E52;--pillt:#BFDBFE;--hq:#12304A;--ha:#1D2A44;--tot:#2A3B5C;--hov:#1A2847;--band:linear-gradient(100deg,#0F2B22 0%,#10263D 50%,#211A3D 100%)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Sarabun,system-ui,sans-serif;overflow-x:clip}
+button,select,input{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:2px solid var(--b);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.nav{display:flex;align-items:center;gap:16px;padding:8px max(2vw,12px);background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:30;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;line-height:1.15}.brand small{display:block;font-weight:500;color:var(--mut);font-size:12px}
+.logo{width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,#10B981,#3B82F6);display:grid;place-items:center;color:#fff;font-weight:800}
+.tabs{display:flex;gap:2px;flex:1;justify-content:center;overflow-x:auto;scrollbar-width:none}
+.tab{flex:none;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 10px;border:0;background:none;border-radius:12px;color:var(--mut);font-size:12.5px;white-space:nowrap;min-height:44px}
+.tab svg{width:18px;height:18px}.tab:hover{background:var(--soft)}.tab.on{background:var(--pill);color:var(--pillt);font-weight:700}
+.right{display:flex;gap:8px;align-items:center}
+.seg{display:flex;background:var(--soft);border-radius:12px;padding:3px;border:1px solid var(--line)}
+.seg button{border:0;background:none;padding:6px 10px;border-radius:9px;font-size:13px;font-weight:600;color:var(--mut);min-height:34px}
+.seg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px #0f172a22}
+.ib{width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:var(--card);display:grid;place-items:center}.ib svg{width:18px;height:18px}
+.band{background:var(--band);padding:18px max(2vw,12px) 16px}
+.crumb{font-size:12.5px;color:var(--mut)}
+.hrow{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
+h1{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:4px 0 0;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.badge{font-size:12px;font-weight:600;padding:3px 10px;border-radius:999px;background:var(--card);border:1px solid var(--line);color:var(--mut)}
+.badge.mk{background:#FEF3C7;color:#92400E;border-color:#FDE68A}
+.ctrl{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap}
+.ctrl label{display:flex;flex-direction:column;font-size:11px;font-weight:700;color:var(--mut);gap:2px}
+select,input[type=search]{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:7px 10px;min-height:38px;font-size:14px;max-width:220px}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:7px 12px;min-height:38px;font-weight:600;display:inline-flex;gap:6px;align-items:center;font-size:14px}
+.btn svg{width:16px;height:16px}
+.btn.blue{background:#DBEAFE;color:#1D4ED8;border-color:#BFDBFE}:root[data-theme=dark] .btn.blue{background:#1E3A5F;color:#BFDBFE;border-color:#1E3A8A}
+.wrap{padding:14px max(2vw,12px) 40px;display:grid;gap:14px}
+.mockbar{background:#FFFBEB;border:1px solid #FDE68A;color:#92400E;border-radius:14px;padding:10px 14px;font-size:13.5px}
+:root[data-theme=dark] .mockbar{background:#2E2410;border-color:#78350F;color:#FCD34D}
+.pills{display:flex;gap:8px;flex-wrap:wrap}
+.cp{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:7px 14px;font-weight:600;font-size:14px;min-height:38px}
+.cp span{color:var(--mut);font-weight:500;font-size:12px}.cp.on{background:#1E3A8A;color:#fff;border-color:#1E3A8A}.cp.on span{color:#C7D2FE}
+.fbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px;box-shadow:0 1px 3px #0f172a0d}
+.fbar select{max-width:190px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:0 1px 3px #0f172a0f,0 4px 14px #0f172a08;padding:14px 16px}
+.kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}
+.kpi{position:relative;padding-left:20px;overflow:hidden}.kpi::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--c)}
+.kl{font-size:11.5px;font-weight:700;color:var(--mut);letter-spacing:.02em}
+.kv{font-size:clamp(20px,2vw,27px);font-weight:800;line-height:1.2;margin:4px 0 2px}.kv.sm{font-size:clamp(16px,1.3vw,20px)}
+.ks{font-size:12.5px;color:var(--mut)}
+.duo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;font-size:12px;margin-top:4px}
+.duo b{display:block;font-size:10.5px;color:var(--mut)}.duo div div{display:flex;justify-content:space-between;gap:4px;white-space:nowrap}.duo div div span:first-child{overflow:hidden;text-overflow:ellipsis}
+.g{color:var(--g)}.y{color:#D97706}.r{color:var(--r)}.bl{color:var(--b)}
+.charts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.ct{font-weight:700;margin:0 0 2px;font-size:15px}.cs{font-size:12px;color:var(--mut);margin:0 0 10px}
+.bars{display:grid;gap:5px}
+.br{display:grid;grid-template-columns:minmax(0,9.5em) minmax(0,1fr) 4.4em;gap:8px;align-items:center;font-size:12.5px}
+.br .lb{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--mut)}
+.trk{position:relative;height:14px}.bar{position:absolute;left:0;top:0;bottom:0;border-radius:4px}
+.tline{position:absolute;top:-4px;bottom:-4px;border-left:2px dashed #64748B;opacity:.7}
+.br .v{text-align:right;font-weight:700}
+.sub{font-size:11px;font-weight:700;color:var(--mut);margin:8px 0 2px}
+.th{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+.th h2{margin:0;font-size:20px}.note{font-size:12px;color:var(--mut);margin-top:4px;font-weight:400}
+.ybadge{background:#FEF3C7;color:#92400E;border-radius:999px;padding:1px 9px;font-size:12px;font-weight:700;margin-right:6px}
+.tw{overflow:auto;max-height:640px;border:1px solid var(--line);border-radius:14px}
+table{border-collapse:separate;border-spacing:0;width:100%;font-size:13px}
+th,td{padding:7px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+thead th{position:sticky;top:0;background:var(--card);z-index:2;font-size:11.5px;color:var(--mut);text-align:right;cursor:pointer;user-select:none}
+.two thead tr:first-child th{font-size:12px;color:var(--ink);text-align:center;cursor:default}
+.two thead tr:nth-child(2) th{top:31px}
+th.q{background:var(--hq)}th.a{background:var(--ha)}
+td{text-align:right}.tl{text-align:left}
+.sl{border-left:2px solid var(--tot)}
+.stk{position:sticky;left:0;z-index:1;background:var(--card);text-align:left}thead .stk{z-index:3;text-align:left}
+tbody tr:hover td{background:var(--hov)}
+tfoot td{position:sticky;bottom:0;background:var(--tot);font-weight:800;z-index:2}tfoot td.stk{z-index:3}
+.cpill{border:0;background:var(--pill);color:var(--pillt);border-radius:999px;padding:3px 11px;font-weight:700;font-size:12px}
+.rrc{display:flex;align-items:center;gap:6px;justify-content:flex-end}
+.mini{width:54px;height:7px;border-radius:9px;background:var(--soft);overflow:hidden}.mini i{display:block;height:100%;border-radius:9px}
+.rk{display:inline-block;min-width:26px;text-align:center;border:1px solid var(--line);border-radius:7px;padding:0 5px;font-weight:700}
+.rk.top{background:#D1FAE5;border-color:#6EE7B7;color:#065F46}.rk.bot{background:#FEE2E2;border-color:#FCA5A5;color:#B91C1C}.rk+small{color:var(--mut);margin-left:2px}
+.arr{font-size:10px}
+.chip{display:inline-block;border-radius:6px;padding:1px 7px;font-weight:700}
+.chip.g{background:#D1FAE5;color:#047857}.chip.y{background:#FEF3C7;color:#B45309}.chip.r{background:#FEE2E2;color:#B91C1C}
+tr.top td{background:#F0FDF4}tr.bot td{background:#FEF2F2}
+:root[data-theme=dark] tr.top td{background:#0F2A1F}:root[data-theme=dark] tr.bot td{background:#2A1215}
+.tag{font-size:10.5px;font-weight:700;padding:1px 6px;border-radius:5px;margin-left:6px;color:#fff}.tag.top{background:#10B981}.tag.bot{background:#EF4444}
+.exl{margin:4px 0 0;padding-left:20px;display:grid;gap:7px;font-size:14px;line-height:1.55}.exl li::marker{color:#3B82F6}
+.nsk{display:flex;gap:18px;margin-top:4px;font-size:13.5px;flex-wrap:wrap}.nsk b{font-size:18px}
+.heat td,.heat th{padding:6px 7px;font-size:12.5px}
+.empty{padding:30px;text-align:center;color:var(--mut)}.load{padding:60px;text-align:center;color:var(--mut)}
+.modal{position:fixed;inset:0;background:#0f172a66;display:none;place-items:center;z-index:50;padding:16px}.modal.on{display:grid}
+.mbox{background:var(--card);border-radius:18px;max-width:760px;width:100%;max-height:86vh;overflow:auto;padding:18px;border:1px solid var(--line)}
+.mbox h3{margin:0 0 8px}
+textarea{width:100%;min-height:300px;border:1px solid var(--line);border-radius:12px;padding:12px;font:14px/1.6 Sarabun,sans-serif;background:var(--soft);color:var(--ink)}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#0F172A;color:#fff;padding:8px 16px;border-radius:10px;font-size:14px;display:none;z-index:60}
+#out{display:grid;gap:14px}
+.mk{font-size:11.5px;color:#92400E;background:#FEF3C7;border-radius:8px;padding:1px 7px;display:inline-block;font-weight:600}
+@media(max-width:1200px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.charts{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:700px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.grid2{grid-template-columns:minmax(0,1fr)}.tabs{order:3;flex-basis:100%;justify-content:flex-start}.fbar select{max-width:150px}}
+@media(prefers-reduced-motion:no-preference){.bar,.mini i{transition:width .35s ease}}
+</style>
+</head>
+<body>
+<nav class="nav">
+  <div class="brand"><div class="logo">D</div><div>Device Sales<small>Retail Sales Workbench</small></div></div>
+  <div class="tabs" id="tabs"></div>
+  <div class="right"><button class="ib" id="theme" aria-label="สลับ Dark/Light"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button></div>
+</nav>
+<header class="band">
+  <div class="crumb" id="crumb">Home › Device › Overview Area</div>
+  <div class="hrow">
+    <h1><span id="title">ALL DEVICE · Overview Area</span><span class="badge" id="asof">กำลังโหลด…</span></h1>
+    <div class="ctrl">
+      <label id="mlab">MONTH<select id="month"><option value="2026-12">Dec 2026 (MTD)</option><option value="2026-11">Nov 2026</option></select></label>
+      <button class="btn" id="line">สรุปสำหรับ LINE</button>
+    </div>
+  </div>
+</header>
+<main class="wrap">
+  <div class="mockbar" id="mockbar" hidden></div>
+  <div class="pills" id="pills"></div>
+  <div class="fbar">
+    <div class="seg" id="meas"><button data-m="q" class="on">Quantity</button><button data-m="a">Net Amount</button></div>
+    <select id="f-zone"></select><select id="f-area"></select><select id="f-type"></select><select id="f-size"></select><select id="f-loc"></select><select id="f-brand"></select><select id="f-model"></select><select id="f-shop"></select><select id="f-status"></select>
+    <button class="btn" id="clear">Clear Filters</button>
+  </div>
+  <div id="out"><div class="load">กำลังโหลดข้อมูล…</div></div>
+</main>
+<div class="modal" id="modal"><div class="mbox" id="mbox"></div></div>
+<div class="toast" id="toast"></div>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ICON={daily:'<path d="M3 17l5-5 4 3 8-8"/><path d="M14 7h6v6"/>',overview:'<path d="M3 3h8v8H3zM13 3h8v5h-8zM13 10h8v11h-8zM3 13h8v8H3z"/>',brand:'<path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9z"/>',model:'<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>',rank:'<path d="M6 20V10M12 20V4M18 20v-7"/>',stock:'<path d="M3 7l9-4 9 4-9 4z"/><path d="M3 12l9 4 9-4M3 17l9 4 9-4"/>'};
+const TABS=[['overview','Overview Area'],['daily','ALL BRAND · Daily · WoW · MoM'],['brand','By Brand'],['model','By Model'],['rank','Shop Ranking'],['stock','Stock vs Sale Out']];
+const GRP={ALL:'ALL DEVICE','APPLE IPHONE':'iPhone','APPLE IPAD':'iPad'};let PILLS=[];
+const gOk=md=>S.grp==='ALL'||(S.grp.startsWith('b:')?md.brand===S.grp.slice(2):md.cat===S.grp);
+const gName=()=>S.grp.startsWith('b:')?S.grp.slice(2):(GRP[S.grp]||S.grp);
+const S={dm:'2026-12',hm:'area',wl:'brand',ml:'area',tab:'overview',grp:'ALL',m:'q',f:{zone:'',area:'',type:'',size:'',loc:'',brand:'',model:'',shop:'',status:''},sort:{k:'q.act',d:-1},lv:'area',ns:'area',rs:-1,mq:'',sk:'oos'};
+try{const t=localStorage.getItem('dev-theme');if(t)document.documentElement.dataset.theme=t;const tb=localStorage.getItem('dev-tab');if(tb&&TABS.some(x=>x[0]==tb))S.tab=tb}catch(e){}
+let D,SH=[],MD=[],ROWS=[],PH=0,TBL=[];
+const fmt=n=>isFinite(n)?Math.round(n).toLocaleString('en-US'):'–';
+const km=v=>{if(!isFinite(v))return'–';const a=Math.abs(v);return a>=1e6?(v/1e6).toFixed(2)+'M':a>=1e3?(v/1e3).toFixed(1)+'K':fmt(v)};
+const pct=(x,d=1)=>isFinite(x)?(x*100).toFixed(d)+'%':'–';
+const st=rr=>rr>=1?'g':rr>=.8?'y':'r';
+const stc=rr=>rr>=1?'var(--g)':rr>=.8?'var(--y)':'var(--r2)';
+const sn=n=>n.replace(/^True Shop /i,'');
+const ar=s=>s.replace(/^UPC - /,'');
+const toast=t=>{const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',1800)};
+const MK=()=>D.mock?' <span class="mk">จำลอง</span>':'';
+
+fetch('data.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(init).catch(()=>{$('#out').innerHTML='<div class="card empty">โหลดข้อมูลไม่สำเร็จ</div>'});
+function init(d){
+  D=d;
+  SH=d.shops.map(s=>({code:s[0],name:s[1],zone:s[2],area:s[3],type:s[4],size:s[5],loc:s[6]}));
+  MD=d.models.map(m=>({name:m[0],brand:m[1],cat:m[2]}));
+  const ix={};d.cols.forEach((c,i)=>ix[c]=i);
+  ROWS=d.rows.map(r=>({s:SH[r[ix.s]],si:r[ix.s],md:MD[r[ix.m]],mi:r[ix.m],pc:r[ix.pc],as:r[ix.as],tq:r[ix.tq],ta:r[ix.tn],aq:r[ix.aq],aa:r[ix.an],dq:r[ix.dq],da:r[ix.dn],pq:r[ix.nq],pa:r[ix.nn],lq:r[ix.lq],la:r[ix.ln],sq:r[ix.sq],sa:r[ix.sn]}));
+  PH=phaseTD(d.day);const PHB={};for(const r of ROWS){const b=r.md.brand;if(PHB[b]===undefined)PHB[b]=phaseTD(d.day,PHA(b));r.xq=r.tq*PHB[b];r.xa=r.ta*PHB[b]}
+  const dt=new Date(d.asof+'T00:00:00');
+  $('#asof').textContent=`ข้อมูล ${dt.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'})}${d.lastbill?' ถึงบิล '+d.lastbill:''} · Day ${d.day}/${d.days}`;
+  if(!d.mock&&d.src){if(d.generated){const b=document.createElement('span');b.className='badge';b.style.cssText='background:#DCFCE7;color:#047857;border-color:#A7F3D0';b.textContent='อัปเดตล่าสุด '+d.generated.slice(8,10)+'/'+d.generated.slice(5,7)+' '+d.generated.slice(11)+' น.';$('#asof').after(b)}
+    const m=$('#mockbar');m.hidden=false;m.style.cssText='background:var(--card);border-color:var(--line);color:var(--mut)';m.innerHTML='<b style="color:var(--ink)">แหล่งข้อมูล</b> · Target: '+esc(d.src.target)+' · Actual: '+esc(d.src.sale)+' · Stock: '+esc(d.src.stock)+' · รุ่นที่ขายแต่ไม่มีเป้าจะรวมอยู่ในแถว "(รุ่นอื่นนอกเป้า)" ของแต่ละแบรนด์ · Phasing 8779: '+esc(d.src.phase||'')}
+  if(d.mock){const b=document.createElement('span');b.className='badge mk';b.textContent='Actual จำลอง';$('#asof').after(b);
+    const m=$('#mockbar');m.hidden=false;m.innerHTML='<b>Target = ข้อมูลจริง</b> จากไฟล์ 202612_Target_by_Brand_Dec26_V.1 (239 สาขา · 157 Sub Model) · <b>Actual / Stock / ยอด พ.ย. / สัปดาห์ก่อน = ตัวเลขจำลอง</b> รอไฟล์ Daily Sale Device · Phasing 8779: '+esc(d.src.phase||'')}
+  buildChrome();render();
+}
+const PHA=b=>(D.phaseB&&D.phaseB[b])||D.phase;
+function phaseTD(day,ph=D.phase){let p=0;D.weeks.forEach(([a,b],i)=>{if(day>=b)p+=ph[i];else if(day>=a)p+=ph[i]*(day-a+1)/(b-a+1)});return p}
+const weekOf=day=>D.weeks.findIndex(([a,b])=>day>=a&&day<=b);
+
+function buildChrome(){
+  $('#tabs').innerHTML=TABS.map(([k,l])=>`<button class="tab${S.tab===k?' on':''}" data-t="${k}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICON[k]}</svg>${l}</button>`).join('');
+  $('#tabs').onclick=e=>{const b=e.target.closest('.tab');if(!b)return;S.tab=b.dataset.t;try{localStorage.setItem('dev-tab',S.tab)}catch(_){}document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x===b));render()};
+  $('#pills').onclick=e=>{const b=e.target.closest('.cp');if(b){S.grp=b.dataset.g;S.f.brand='';S.f.model='';render()}};
+  $('#meas').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.m=b.dataset.m;S.sort.k=S.m+'.act';document.querySelectorAll('#meas button').forEach(x=>x.classList.toggle('on',x===b));render()};
+  for(const k of Object.keys(S.f))$('#f-'+k).onchange=e=>{S.f[k]=e.target.value;if(k==='zone'){S.f.area='';S.f.shop=''}if(k==='brand')S.f.model='';if(['area','type','size','loc'].includes(k))S.f.shop='';render()};
+  $('#clear').onclick=()=>{for(const k in S.f)S.f[k]='';render()};
+  $('#theme').onclick=()=>{const r=document.documentElement,n=r.dataset.theme==='dark'?'light':'dark';r.dataset.theme=n;try{localStorage.setItem('dev-theme',n)}catch(_){}};
+  $('#modal').onclick=e=>{if(e.target.id==='modal'||e.target.closest('[data-close]'))$('#modal').classList.remove('on')};
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#modal').classList.remove('on')});
+  $('#line').onclick=showLine;$('#month').onchange=e=>{S.dm=e.target.value;render()};
+  $('#out').addEventListener('click',onOut);$('#out').addEventListener('input',e=>{if(e.target.id==='mq'){S.mq=e.target.value;const p=e.target.selectionStart;render();const i=$('#mq');if(i){i.focus();i.setSelectionRange(p,p)}}});
+}
+function opts(id,label,vals,cur,lab=v=>v){$(id).innerHTML=`<option value="">${label}: ทั้งหมด</option>`+vals.map(v=>`<option value="${esc(v)}"${v==cur?' selected':''}>${esc(lab(v))}</option>`).join('')}
+function syncChrome(){
+  const cnt={};MD.forEach(m=>cnt[m.cat]=(cnt[m.cat]||new Set()).add(m.brand));
+  if(!PILLS.length){const tg={};for(const r of ROWS)if(r.md.cat==='INTER BRAND'&&r.md.brand!=='OTHER')tg[r.md.brand]=(tg[r.md.brand]||0)+r.ta+r.aa;PILLS=[['ALL','ALL DEVICE'],['APPLE IPHONE','iPhone'],['APPLE IPAD','iPad'],...Object.entries(tg).sort((a,b)=>b[1]-a[1]).map(([b])=>['b:'+b,b])]}
+  $('#pills').innerHTML=PILLS.map(([g,l])=>`<button class="cp${S.grp===g?' on':''}" data-g="${esc(g)}">${esc(l)}</button>`).join('');
+  const u=a=>[...new Set(a)].sort();
+  opts('#f-zone','Zone',u(SH.map(s=>s.zone)),S.f.zone);
+  opts('#f-area','AREA',u(SH.filter(s=>!S.f.zone||s.zone===S.f.zone).map(s=>s.area)),S.f.area);
+  opts('#f-type','Type Shop',u(SH.map(s=>s.type)),S.f.type);
+  opts('#f-size','Size',['L','M','S'],S.f.size);
+  opts('#f-loc','Location',u(SH.map(s=>s.loc)),S.f.loc);
+  const ms=MD.filter(m=>gOk(m));
+  opts('#f-brand','Brand',u(ms.map(m=>m.brand)),S.f.brand);
+  opts('#f-model','Sub Model',u(ms.filter(m=>!S.f.brand||m.brand===S.f.brand).map(m=>m.name)),S.f.model);
+  const ss=SH.filter(s=>(!S.f.zone||s.zone===S.f.zone)&&(!S.f.area||s.area===S.f.area)&&(!S.f.type||s.type===S.f.type)&&(!S.f.size||s.size===S.f.size)&&(!S.f.loc||s.loc===S.f.loc)).sort((a,b)=>a.name.localeCompare(b.name));
+  $('#f-shop').innerHTML='<option value="">Shop: ทั้งหมด</option>'+ss.map(s=>`<option value="${esc(s.code)}"${s.code===S.f.shop?' selected':''}>${esc(sn(s.name))}</option>`).join('');
+  opts('#f-status','Status',['g','y','r'],S.f.status,v=>({g:'≥100% ตามเป้า',y:'80–99% ใกล้เป้า',r:'<80% ต่ำกว่าเป้า'}[v]));
+  const tl=TABS.find(t=>t[0]===S.tab)[1];
+  $('#title').textContent=`${gName()} · ${tl}`;$('#crumb').textContent=`Home › Device › ${gName()} › ${tl}`;
+}
+
+/* ---------- calc ---------- */
+const F_=['xq','xa','tq','ta','aq','aa','dq','da','pq','pa','lq','la','sq','sa'];
+function group(rs,kf){const o={};for(const r of rs){const k=kf(r);const a=o[k]||(o[k]={n:0});a.n++;for(const f of F_)a[f]=(a[f]||0)+r[f]}return o}
+const tot=rs=>group(rs,()=>1)[1]||Object.fromEntries(F_.map(f=>[f,0]));
+function met(o,m=S.m){const t=o['t'+m],a=o['a'+m],td=o['x'+m],rr=td?a/td:NaN,rv=td?rr*t:NaN;
+  return{tgt:t,act:a,ttd:td,ach:t?a/t:NaN,rr,rrv:rv,mom:o['p'+m]?rv/o['p'+m]-1:NaN,wow:o['l'+m]?o['d'+m]/o['l'+m]-1:NaN,day:o['d'+m],stk:o['s'+m],sq:o.sq,sa:o.sa,cov:o.aq>0?o.sq/(o.aq/D.day):Infinity}}
+function filtered(){const F=S.f;
+  let rs=ROWS.filter(r=>gOk(r.md)&&(!F.brand||r.md.brand===F.brand)&&(!F.model||r.md.name===F.model)&&(!F.zone||r.s.zone===F.zone)&&(!F.area||r.s.area===F.area)&&(!F.type||r.s.type===F.type)&&(!F.size||r.s.size===F.size)&&(!F.loc||r.s.loc===F.loc)&&(!F.shop||r.s.code===F.shop));
+  if(F.status){const ok=new Set(Object.entries(group(rs,r=>r.si)).filter(([,o])=>st(met(o).rr)===F.status).map(([k])=>+k));rs=rs.filter(r=>ok.has(r.si))}
+  return rs}
+const U=()=>S.m==='a'?'฿':'';const UN=()=>S.m==='a'?'บาท':'เครื่อง';
+
+/* ---------- render ---------- */
+function render(){syncChrome();const rs=filtered();
+  if(!rs.length){$('#out').innerHTML='<div class="card empty">ไม่มีข้อมูลตามตัวกรองนี้ — ลองกด Clear Filters</div>';return}
+  $('#mlab').style.display=S.tab==='daily'?'':'none';
+  $('#out').innerHTML=({daily:vDaily,overview:vOverview,brand:vBrand,model:vModel,rank:vRank,stock:vStock})[S.tab](rs);if(S.tab==='daily')drawDaily()}
+function onOut(e){
+  const t=e.target;let b;
+  if(b=t.closest('[data-lv]')){S.lv=b.dataset.lv;render()}
+  else if(b=t.closest('[data-ns]')){S.ns=b.dataset.ns;render()}
+  else if(b=t.closest('[data-sk]')){S.sk=b.dataset.sk;render()}
+  else if(b=t.closest('[data-hm]')){S.hm=b.dataset.hm;render()}
+  else if(b=t.closest('[data-wl]')){S.wl=b.dataset.wl;render()}
+  else if(b=t.closest('[data-ml]')){S.ml=b.dataset.ml;render()}
+  else if(b=t.closest('[data-pb]')){S.grp='b:'+b.dataset.pb;S.f.brand='';render();scrollTo({top:0,behavior:'smooth'})}
+  else if(t.closest('#dxls'))copyDaily();
+  else if(b=t.closest('[data-s]')){const k=b.dataset.s;S.sort.d=S.sort.k===k?-S.sort.d:-1;S.sort.k=k;render()}
+  else if(b=t.closest('[data-brand]')){S.f.brand=b.dataset.brand;S.f.model='';S.tab='model';sel();render();scrollTo({top:0,behavior:'smooth'})}
+  else if(b=t.closest('[data-model]')){S.f.model=b.dataset.model;S.tab='rank';sel();render();scrollTo({top:0,behavior:'smooth'})}
+  else if(b=t.closest('[data-area]')){S.f.area=b.dataset.area;render();scrollTo({top:0,behavior:'smooth'})}
+  else if(t.closest('#rsort')){S.rs=-S.rs;render()}
+  else if(t.closest('#xls'))copyTable();
+}
+function sel(){document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x.dataset.t===S.tab))}
+function kpis(rs,dimf=r=>r.s.area,dl='AREA'){
+  const T=met(tot(rs));const u=U();
+  const dims=Object.entries(group(rs,dimf)).map(([k,o])=>[k,met(o).rr]).filter(x=>isFinite(x[1])).sort((a,b)=>b[1]-a[1]);
+  const top=dims.slice(0,3),bot=dims.slice(-3).reverse();
+  const arw=x=>isFinite(x)?`<span class="${x>=0?'g':'r'}" style="white-space:nowrap"><span style="font-size:.6em">${x>=0?'▲':'▼'}</span>${pct(Math.abs(x))}</span>`:'–';
+  const lab=s=>esc(s.replace(/^(BMA [IV]+) - .*/,'$1').replace(/^UPC - /,''));
+  return `<section class="kpis">
+  <div class="card kpi" style="--c:#F97316"><div class="kl">TOTAL ACTUAL${MK()}</div><div class="kv num">${u}${fmt(T.act)}</div><div class="ks num">Target ${u}${fmt(T.tgt)} · วันนี้ ${u}${fmt(T.day)}</div></div>
+  <div class="card kpi" style="--c:#B45309"><div class="kl">%ACHIEVEMENT</div><div class="kv num ${st(T.rr)}">${pct(T.ach)}</div><div class="ks">เป้าสะสมถึงวันนี้ ${pct(T.ttd/T.tgt)} ของเดือน (Phasing 8779 รายแบรนด์)</div></div>
+  <div class="card kpi" style="--c:#EF4444"><div class="kl">%RUNRATE</div><div class="kv num ${st(T.rr)}">${pct(T.rr)}</div><div class="ks">Runrate <span class="num">${u}${fmt(T.rrv)}</span><br>เป้าสะสม <span class="num">${u}${fmt(T.ttd)}</span></div></div>
+  <div class="card kpi" style="--c:#475569"><div class="kl">STOCK DEVICE${MK()}</div><div class="kv num">${fmt(T.sq)} <span style="font-size:.55em;color:var(--mut)">เครื่อง</span></div><div class="ks num">฿${km(T.sa)} · Cover ${isFinite(T.cov)?T.cov.toFixed(0)+' วัน':'–'}</div></div>
+  <div class="card kpi" style="--c:#991B1B"><div class="kl">%MOM / %WOW</div><div class="kv sm num">${arw(T.mom)} / ${arw(T.wow)}</div><div class="ks">Runrate เทียบ พ.ย. ทั้งเดือน / วันนี้เทียบวันเดียวกันสัปดาห์ก่อน${MK()}</div></div>
+  <div class="card kpi" style="--c:#10B981"><div class="kl">${dl} ที่ดีสุด / ต้องเร่ง (%RR)</div><div class="duo"><div><b>BEST</b>${top.map(([k,v])=>`<div><span>${lab(k)}</span><span class="g num">${pct(v,0)}</span></div>`).join('')}</div><div><b>NEED PUSH</b>${bot.map(([k,v])=>`<div><span>${lab(k)}</span><span class="r num">${pct(v,0)}</span></div>`).join('')}</div></div></div>
+  </section>`}
+function bars(items,{max,target,color,txt}){return `<div class="bars">${items.map(([k,v])=>{const w=Math.min(100,Math.abs(v)/max*100);return `<div class="br"><span class="lb" title="${esc(k)}">${esc(k)}</span><div class="trk"><div class="bar" style="width:${w}%;background:${color(v)}"></div>${target?`<div class="tline" style="left:${target/max*100}%"></div>`:''}</div><span class="v num" style="color:${txt(v)}">${pct(v)}</span></div>`}).join('')}</div>`}
+const rrBars=L=>{const rr=L.filter(x=>isFinite(x[1])).sort((a,b)=>b[1]-a[1]);return bars(rr,{max:Math.max(1.05,...rr.map(x=>x[1])),target:1,color:v=>v>=1?'var(--g)':v>=.8?'var(--y)':'#FCA5A5',txt:v=>v>=1?'var(--g)':v>=.8?'#D97706':'var(--r)'})};
+const chgBars=L=>{const w=L.filter(x=>isFinite(x[1])).sort((a,b)=>b[1]-a[1]),m=Math.max(.05,...w.map(x=>Math.abs(x[1]))),gc=v=>v>=0?'var(--g)':'var(--r)',gb=v=>v>=0?'#6EE7B7':'#FCA5A5';const up=w.filter(x=>x[1]>=0),dn=w.filter(x=>x[1]<0);return (up.length?`<div class="sub g">▲ เพิ่มขึ้น</div>${bars(up,{max:m,color:gb,txt:gc})}`:'')+(dn.length?`<div class="sub r">▼ ลดลง</div>${bars(dn,{max:m,color:gb,txt:gc})}`:'')};
+function dimCharts(rs,kf,title,nf=k=>k){const L=Object.entries(group(rs,kf)).map(([k,o])=>[nf(k),met(o)]);
+  return `<section class="charts">
+  <div class="card"><p class="ct">%Runrate by ${title}</p><p class="cs">เส้นประ = 100% เป้าสะสม · สี: เขียว ≥100% · เหลือง 80–99% · แดง &lt;80%</p>${rrBars(L.map(([k,m])=>[k,m.rr]))}</div>
+  <div class="card"><p class="ct">%MoM by ${title}</p><p class="cs">Runrate เทียบยอดขาย พ.ย. ทั้งเดือน${MK()}</p>${chgBars(L.map(([k,m])=>[k,m.mom]))}</div>
+  <div class="card"><p class="ct">%WoW by ${title}</p><p class="cs">วันนี้เทียบวันเดียวกันสัปดาห์ก่อน${MK()}</p>${chgBars(L.map(([k,m])=>[k,m.wow]))}</div></section>`}
+
+/* generic Qty + Net performance table */
+function perfTable(rs,kf,nf,{title,hd,attr,extra}){
+  TBL=Object.entries(group(rs,kf)).map(([k,o])=>({k,o,q:met(o,'q'),a:met(o,'a')})).filter(x=>x.q.tgt>0||x.q.act>0||x.q.stk>0);
+  for(const m of['q','a'])[...TBL].filter(x=>isFinite(x[m].rr)).sort((x,y)=>y[m].rr-x[m].rr).forEach((x,i)=>x[m].rank=i+1);
+  const n={q:TBL.filter(x=>x.q.rank).length,a:TBL.filter(x=>x.a.rank).length};
+  const[sm,sf]=S.sort.k.split('.');const val=x=>sf==='name'?nf(x.k):(x[sm][sf]??-Infinity);
+  TBL.sort((x,y)=>{const a=val(x),b=val(y);if(typeof a==='string')return S.sort.d*a.localeCompare(b);return S.sort.d*((isFinite(a)?a:-1e18)-(isFinite(b)?b:-1e18))});
+  TBL.nf=nf;TBL.hd=hd;TBL.extra=extra;
+  const T={q:met(tot(rs),'q'),a:met(tot(rs),'a')};
+  const cols=[['tgt','TARGET'],['act','ACTUAL'],['ach','%ACH'],['rr','%RR'],['mom','%MOM'],['rank','RANK'],['stk','STOCK']];
+  const ar_=k=>S.sort.k===k?(S.sort.d<0?' ▼':' ▲'):'';
+  const cell=(m,c,x,isT)=>{const v=x[c];
+    if(c==='tgt'||c==='act')return `<td class="num${c==='tgt'?' sl':''}">${m==='a'?km(v):fmt(v)}</td>`;
+    if(c==='ach')return `<td class="num ${isFinite(v)?(v>=1?'bl':st(x.rr)):''}" style="font-weight:700">${pct(v)}</td>`;
+    if(c==='rr')return `<td><div class="rrc"><div class="mini"><i style="width:${Math.min(100,(v||0)*100)}%;background:${v>=1?'var(--b)':v>=.8?'var(--y)':'var(--r2)'}"></i></div><span class="num ${isFinite(v)?(v>=1?'bl':st(v)):''}" style="font-weight:700">${pct(v)}</span></div></td>`;
+    if(c==='mom')return `<td class="num ${v>=0?'g':'r'}">${isFinite(v)?`<span class="arr">${v>=0?'▲':'▼'}</span> ${pct(Math.abs(v))}`:'–'}</td>`;
+    if(c==='rank')return isT?`<td class="num">${n[m]}</td>`:`<td class="num">${v?`<span class="rk${v<=3?' top':v>n[m]-3?' bot':''}">${v}</span><small>/${n[m]}</small>`:'–'}</td>`;
+    if(c==='stk')return `<td class="num">${m==='a'?km(v):fmt(v)}</td>`};
+  const ex=extra||[];
+  return `<section class="card"><div class="th"><div><h2>${title}</h2><div class="note"><span class="ybadge">${esc(S.f.shop?sn(SH.find(s=>s.code===S.f.shop).name):S.f.area||S.f.zone||'ทั้งประเทศ')}</span>${TBL.length} รายการ · %RR = Actual ÷ เป้าสะสม (${pct(T.q.ttd/T.q.tgt)} ของเดือน ตาม Phasing 8779 · Day ${D.day}/${D.days}) · RANK ตาม %RR · %MOM = Runrate เทียบ พ.ย. · คลิกหัวคอลัมน์เพื่อเรียง${attr?' · คลิกชื่อเพื่อเจาะลึก':''}</div></div>
+  <button class="btn blue" id="xls"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg>คัดลอกไป Excel</button></div>
+  <div class="tw"><table class="two"><thead><tr><th class="stk" rowspan="2" data-s="q.name" style="vertical-align:bottom">${hd}${ar_('q.name')}</th>${ex.map(e=>`<th rowspan="2" style="vertical-align:bottom;text-align:left">${e[0]}</th>`).join('')}<th colspan="7" class="q sl">QUANTITY (เครื่อง)</th><th colspan="7" class="a sl">NET AMOUNT (฿)</th></tr>
+  <tr>${['q','a'].map(m=>cols.map(([c,l],i)=>`<th class="${m}${i===0?' sl':''}" data-s="${m}.${c}">${l}${ar_(m+'.'+c)}</th>`).join('')).join('')}</tr></thead>
+  <tbody>${TBL.map(x=>`<tr><td class="stk">${attr?`<button class="cpill" data-${attr}="${esc(x.k)}">${esc(nf(x.k))} ›</button>`:esc(nf(x.k))}</td>${ex.map(e=>`<td class="tl">${esc(e[1](x.k))}</td>`).join('')}${['q','a'].map(m=>cols.map(([c])=>cell(m,c,x[m])).join('')).join('')}</tr>`).join('')}</tbody>
+  <tfoot><tr><td class="stk">TOTAL</td>${ex.map(()=>'<td></td>').join('')}${['q','a'].map(m=>cols.map(([c])=>cell(m,c,T[m],1)).join('')).join('')}</tr></tfoot></table></div></section>`}
+function copyTable(){const ex=TBL.extra||[];const h=[TBL.hd,...ex.map(e=>e[0]),'Target Qty','Actual Qty','%ACH Qty','%RR Qty','%MoM Qty','Stock Qty','Target Net','Actual Net','%ACH Net','%RR Net','%MoM Net','Stock Net'];
+  const p=v=>isFinite(v)?(v*100).toFixed(1)+'%':'';
+  const L=[h.join('\t'),...TBL.map(x=>[TBL.nf(x.k),...ex.map(e=>e[1](x.k)),...['q','a'].flatMap(m=>{const z=x[m];return[Math.round(z.tgt),z.act,p(z.ach),p(z.rr),p(z.mom),z.stk]})].join('\t'))];
+  navigator.clipboard.writeText(L.join('\n')).then(()=>toast('คัดลอกแล้ว — วางใน Excel ได้เลย'),()=>toast('คัดลอกไม่สำเร็จ'))}
+
+/* ranked target vs actual (area / shop) */
+function tva(rs){const lv=S.lv,kf=lv==='area'?r=>r.s.area:r=>r.si,nf=lv==='area'?k=>k:k=>sn(SH[k].name);
+  const L=Object.entries(group(rs,kf)).map(([k,o])=>({k,n:nf(k),sub:lv==='shop'?SH[k].area:'',m:met(o)})).filter(x=>x.m.tgt>0||x.m.act>0);
+  L.sort((a,b)=>(isFinite(b.m.rr)?b.m.rr:-1)-(isFinite(a.m.rr)?a.m.rr:-1)||b.m.act-a.m.act);
+  const nR=L.filter(x=>isFinite(x.m.rr)).length;const tier=i=>!isFinite(L[i-1].m.rr)?'':i<=3?'top':i>nR-3?'bot':'';
+  const T=met(tot(rs));const v=S.m==='a'?km:fmt;
+  const ch=x=>isFinite(x)?`<span class="${x>=0?'g':'r'}">${x>=0?'▲':'▼'} ${pct(Math.abs(x))}</span>`:'–';
+  return `<section class="card"><div class="th"><div><h2>Target vs Actual · ราย ${lv==='area'?'Area':'Shop'}</h2><div class="note">เรียงตาม %RR (${S.m==='a'?'Net':'Qty'}) · <span class="g">■ Top 3</span> · <span class="r">■ Bottom 3</span> · Run rate = %RR × Target เดือน${lv==='area'?' · คลิกชื่อ Area เพื่อกรอง':''}</div></div>
+  <div class="seg">${[['area','Area'],['shop','Shop']].map(([k,l])=>`<button data-lv="${k}" class="${lv===k?'on':''}">${l}</button>`).join('')}</div></div>
+  <div class="tw"><table><thead><tr><th class="stk">#</th><th style="text-align:left">${lv==='area'?'Area':'Shop'}</th>${lv==='shop'?'<th style="text-align:left">Area</th>':''}<th>Target</th><th>เป้าสะสม</th><th>Actual</th><th>%Ach</th><th>Run rate</th><th>%RR</th><th>%MoM</th><th>%WoW</th><th>Stock (เครื่อง)</th></tr></thead>
+  <tbody>${L.map((x,i)=>{const t=tier(i+1);return `<tr class="${t}"><td class="stk num"><span class="rk ${t}">${i+1}</span></td><td class="tl">${lv==='area'?`<button class="cpill" data-area="${esc(x.k)}">${esc(x.n)} ›</button>`:esc(x.n)}${t==='top'?` <span class="tag top">TOP ${i+1}</span>`:t==='bot'?' <span class="tag bot">BOTTOM</span>':''}</td>${lv==='shop'?`<td class="tl" style="font-size:12px;color:var(--mut)">${esc(ar(x.sub))}</td>`:''}<td class="num">${v(x.m.tgt)}</td><td class="num">${v(x.m.ttd)}</td><td class="num"><b>${v(x.m.act)}</b></td><td class="num">${pct(x.m.ach)}</td><td class="num">${v(x.m.rrv)}</td><td class="num"><span class="chip ${isFinite(x.m.rr)?st(x.m.rr):''}">${pct(x.m.rr)}</span></td><td class="num">${ch(x.m.mom)}</td><td class="num">${ch(x.m.wow)}</td><td class="num">${fmt(x.m.sq)}</td></tr>`}).join('')}</tbody>
+  <tfoot><tr><td class="stk"></td><td class="tl">TOTAL</td>${lv==='shop'?'<td></td>':''}<td class="num">${v(T.tgt)}</td><td class="num">${v(T.ttd)}</td><td class="num">${v(T.act)}</td><td class="num">${pct(T.ach)}</td><td class="num">${v(T.rrv)}</td><td class="num">${pct(T.rr)}</td><td class="num">${ch(T.mom)}</td><td class="num">${ch(T.wow)}</td><td class="num">${fmt(T.sq)}</td></tr></tfoot></table></div></section>`}
+function weekTable(rs){const m=S.m,T=tot(rs),t=T['t'+m],cur=weekOf(D.day),v=m==='a'?km:fmt;
+  return `<section class="card"><div class="th"><div><h2>Target · Week Phasing</h2><div class="note">กระจายเป้าเดือนตาม %Phasing รายสัปดาห์ (Phasing 8779 Device รายแบรนด์ จากไฟล์ Summary 877X · %Phasing ในตาราง = สัดส่วนถ่วงตามเป้าของแบรนด์ที่กรองอยู่) · W1 = 1–8 · W2 = 9–15 · W3 = 16–22 · W4 = 23–31 ธ.ค.</div></div></div>
+  <div class="tw"><table><thead><tr><th class="stk">WEEK</th><th>วันที่</th><th>วัน</th><th>%Phasing</th><th>TARGET</th><th>เป้า/วัน</th><th>เป้าสะสมถึงวันนี้</th><th>ACTUAL</th><th>%ACH (Week)</th><th>%RR (Week)</th><th style="text-align:left">สถานะ</th></tr></thead><tbody>
+  ${D.weeks.map(([a,b],i)=>{const GB=group(rs,r=>r.md.brand);let wt=0;for(const [bb,o] of Object.entries(GB))wt+=o['t'+m]*PHA(bb)[i];const ph=t?wt/t:0,dn=i<cur?1:i===cur?(D.day-a+1)/(b-a+1):0,act=i===cur?T['a'+m]:0,rr=dn?act/(wt*dn):NaN;
+   return `<tr${i===cur?' style="font-weight:700"':''}><td class="stk">Week ${i+1}</td><td class="num">${a}–${b} Dec</td><td class="num">${b-a+1}</td><td class="num">${pct(ph,0)}</td><td class="num">${v(wt)}</td><td class="num">${v(wt/(b-a+1))}</td><td class="num">${dn?v(wt*dn):'–'}</td><td class="num">${i<=cur?v(act):'–'}</td><td class="num">${i<=cur?pct(act/wt):'–'}</td><td class="num">${isFinite(rr)?`<span class="chip ${st(rr)}">${pct(rr)}</span>`:'–'}</td><td class="tl">${i<cur?'จบแล้ว':i===cur?`กำลังวิ่ง (Day ${D.day-a+1}/${b-a+1})`:'ยังไม่เริ่ม'}</td></tr>`}).join('')}</tbody>
+  <tfoot><tr><td class="stk">TOTAL</td><td></td><td class="num">${D.days}</td><td class="num">100%</td><td class="num">${v(t)}</td><td class="num">${v(t/D.days)}</td><td class="num">${v(T['x'+m])}</td><td class="num">${v(T['a'+m])}</td><td class="num">${pct(T['a'+m]/t)}</td><td></td><td></td></tr></tfoot></table></div></section>`}
+function insights(rs){
+  const u=U(),T=met(tot(rs));if(!T.tgt)return '';
+  const left=D.days-D.day,need=left>0?(T.tgt-T.act)/left:NaN,cur=T.act/D.day;
+  const b=(t,c)=>`<b class="${c||''}">${t}</b>`,cl=v=>v>=1?'g':v>=.8?'y':'r';
+  const A=Object.entries(group(rs,r=>r.s.area)).map(([k,o])=>[k,met(o)]).filter(x=>isFinite(x[1].rr)).sort((a,b)=>b[1].rr-a[1].rr);
+  const B=Object.entries(group(rs,r=>r.md.brand)).map(([k,o])=>[k,met(o)]).filter(x=>x[1].ttd>0);
+  const gap=B.map(([k,x])=>[k,x.act-x.ttd]).filter(x=>x[1]<0).sort((a,b)=>a[1]-b[1]).slice(0,3),best=[...B].sort((a,b)=>b[1].rr-a[1].rr).slice(0,2);
+  const bySh=Object.values(group(rs,r=>r.si)).filter(o=>o['t'+S.m]>0),ok=bySh.filter(o=>met(o).rr>=1).length,ns=bySh.filter(o=>o.aq<=0).length;
+  const L=[];
+  L.push(`ภาพรวมทำได้ ${b(pct(T.rr),cl(T.rr))} ของเป้าสะสม (Actual ${u}${km(T.act)} จากเป้าสะสม ${u}${km(T.ttd)}) — ถ้ายังขายระดับนี้ Run rate ปิดเดือนที่ ${u}${km(T.rrv)} ${T.rrv>=T.tgt?b('เกินเป้า '+u+km(T.rrv-T.tgt),'g'):b('ขาดเป้า '+u+km(T.tgt-T.rrv),'r')} (Target ${u}${km(T.tgt)})`);
+  if(isFinite(need))L.push(`ต้องทำเฉลี่ย ${b(u+km(need)+(S.m==='q'?' เครื่อง':'')+'/วัน')} ใน ${left} วันที่เหลือ — ตอนนี้ทำได้ ${u}${km(cur)}/วัน (${need>cur?b('ต้องเร่งเพิ่ม '+pct(need/cur-1,0),'r'):b('อยู่ในเส้นทาง','g')})`);
+  if(A.length>1)L.push(`Area นำ: ${A.slice(0,3).map(([k,x])=>b(esc(ar(k)),'g')+' '+pct(x.rr,0)).join(' · ')} — Area ต้องเร่ง: ${A.slice(-3).reverse().map(([k,x])=>b(esc(ar(k)),'r')+' '+pct(x.rr,0)).join(' · ')}`);
+  if(gap.length)L.push(`แบรนด์ที่ฉุดยอดมากสุด (ขาดจากเป้าสะสม): ${gap.map(([k,v])=>b(esc(k),'r')+' −'+u+km(-v)).join(' · ')} — แบรนด์ที่ทำได้ดี: ${best.map(([k,x])=>b(esc(k),'g')+' '+pct(x.rr,0)).join(' · ')}`);
+  L.push(`สาขาที่มีเป้า ${bySh.length} สาขา: ถึงเป้าสะสม ${b(ok+' สาขา','g')} (${pct(ok/bySh.length,0)}) · ${b('ยังไม่มียอด Device เลยเดือนนี้ '+ns+' สาขา','r')}`);
+  return `<section class="card"><div class="th" style="margin-bottom:6px"><h2>💡 ข้อมูลเชิงลึกสำหรับผู้บริหาร <span class="note">สร้างอัตโนมัติ · ตามตัวกรองด้านบน · หน่วย ${UN()}${MK()}</span></h2></div><ul class="exl">${L.map(x=>`<li>${x}</li>`).join('')}</ul></section>`}
+function noSale(rs){const lv=S.ns;const by=group(rs,r=>r.si);
+  const tg=Object.entries(by).filter(([,o])=>o.tq>0).map(([k,o])=>({s:SH[k],o,mtd:o.aq>0,today:o.dq>0}));const ns=tg.filter(x=>!x.mtd);if(!tg.length)return '';
+  const bar=v=>`<div class="mini" style="width:90px;display:inline-block;vertical-align:middle"><i style="width:${Math.min(100,v*100)}%;background:${v>=.5?'#EF4444':v>=.25?'#F59E0B':'#10B981'}"></i></div>`;
+  let body;
+  if(lv==='shop'){const R=[...ns].sort((a,b)=>b.o.tq-a.o.tq);body=`<table><thead><tr><th class="stk">#</th><th style="text-align:left">Shop</th><th style="text-align:left">Area</th><th style="text-align:left">Type</th><th>Target (เครื่อง)</th><th>Stock (เครื่อง)</th><th style="text-align:left">สถานะ</th></tr></thead><tbody>${R.map((x,i)=>`<tr><td class="stk num">${i+1}</td><td class="tl">${esc(sn(x.s.name))}</td><td class="tl">${esc(ar(x.s.area))}</td><td class="tl">${esc(x.s.type)}</td><td class="num">${fmt(x.o.tq)}</td><td class="num ${x.o.sq?'':'r'}">${fmt(x.o.sq)}</td><td class="tl">${x.o.sq?'<span class="chip y">มีของ · ยังไม่ขาย</span>':'<span class="chip r">ไม่มีของ — ควรเติม</span>'}</td></tr>`).join('')||'<tr><td colspan="7" class="empty">ไม่มีสาขา No Sale 🎉</td></tr>'}</tbody></table>`}
+  else{const kf=lv==='area'?x=>x.s.area:x=>x.s.type;const G=Object.values(tg.reduce((o,x)=>{const k=kf(x),g=o[k]||(o[k]={k,n:0,ns:0,nt:0,list:[]});g.n++;if(!x.mtd){g.ns++;g.list.push(sn(x.s.name))}if(!x.today)g.nt++;return o},{})).sort((a,b)=>b.ns/b.n-a.ns/a.n||b.ns-a.ns);
+    body=`<table><thead><tr><th class="stk">${lv==='area'?'Area':'Type Shop'}</th><th>สาขาที่มีเป้า</th><th>No Sale เดือนนี้</th><th style="text-align:left">%No Sale</th><th>ไม่มียอดวันนี้</th><th style="text-align:left">สาขา No Sale</th></tr></thead><tbody>${G.map(g=>`<tr class="${g.ns/g.n>=.5?'bot':''}"><td class="stk"><b>${esc(g.k)}</b></td><td class="num">${g.n}</td><td class="num ${g.ns?'r':'g'}"><b>${g.ns}</b></td><td class="tl">${bar(g.ns/g.n)} <span class="num">${pct(g.ns/g.n,0)}</span></td><td class="num">${g.nt||'–'}</td><td class="tl" style="font-size:12px;color:var(--mut);max-width:420px;overflow:hidden;text-overflow:ellipsis" title="${esc(g.list.join(', '))}">${esc(g.list.slice(0,5).join(', '))}${g.list.length>5?' +'+(g.list.length-5):''}</td></tr>`).join('')}</tbody></table>`}
+  return `<section class="card"><div class="th"><div><h2>🚨 Alerts · สาขา No Sale <span class="note">— ยังไม่มียอด Device เลยในเดือนนี้ (1–${D.day} ธ.ค.) · นับเฉพาะสาขาที่มีเป้า${MK()}</span></h2>
+  <div class="nsk"><span><b class="r">${ns.length}</b> / ${tg.length} สาขา No Sale (${pct(ns.length/tg.length,0)})</span><span><b class="y">${ns.filter(x=>x.o.sq>0).length}</b> มีของแต่ยังไม่ขาย</span><span><b class="r">${ns.filter(x=>!x.o.sq).length}</b> ไม่มีของ</span></div></div>
+  <div class="seg">${[['area','By Area'],['type','By Type Shop'],['shop','By Shop']].map(([k,l])=>`<button data-ns="${k}" class="${lv===k?'on':''}">${l}</button>`).join('')}</div></div><div class="tw" style="max-height:520px">${body}</div></section>`}
+
+/* ---------- views ---------- */
+function vOverview(rs){return kpis(rs)+insights(rs)+dimCharts(rs,r=>r.s.area,'AREA',ar)+tva(rs)+weekTable(rs)+noSale(rs)}
+function vBrand(rs){const G=Object.entries(group(rs,r=>r.md.brand)).map(([k,o])=>[k,met(o)]);const tt=G.reduce((s,x)=>s+x[1].act,0)||1;
+  const mix=G.map(([k,m])=>[k,m.act/tt]).sort((a,b)=>b[1]-a[1]);const tm=G.reduce((s,x)=>s+x[1].tgt,0)||1;const tmix=Object.fromEntries(G.map(([k,m])=>[k,m.tgt/tm]));
+  return kpis(rs,r=>r.md.brand,'BRAND')+`<section class="grid2"><div class="card"><p class="ct">%Runrate by Brand</p><p class="cs">เส้นประ = 100% เป้าสะสม</p>${rrBars(G.map(([k,m])=>[k,m.rr]))}</div>
+  <div class="card"><p class="ct">Mix ยอดขาย vs Mix เป้า by Brand</p><p class="cs">แท่ง = สัดส่วน Actual (${S.m==='a'?'Net':'Qty'}) · ตัวเลขเทา = สัดส่วนในเป้า</p><div class="bars">${mix.map(([k,v])=>`<div class="br"><span class="lb">${esc(k)}</span><div class="trk"><div class="bar" style="width:${Math.min(100,v/Math.max(...mix.map(x=>x[1]))*100)}%;background:#93C5FD"></div></div><span class="v num">${pct(v)} <small style="color:var(--mut);font-weight:500">/${pct(tmix[k],0)}</small></span></div>`).join('')}</div></div></section>`
+  +`<section class="grid2"><div class="card"><p class="ct">%MoM by Brand</p><p class="cs">Runrate เทียบยอดขาย พ.ย. ทั้งเดือน${MK()}</p>${chgBars(G.map(([k,m])=>[k,m.mom]))}</div><div class="card"><p class="ct">%WoW by Brand</p><p class="cs">วันนี้เทียบวันเดียวกันสัปดาห์ก่อน${MK()}</p>${chgBars(G.map(([k,m])=>[k,m.wow]))}</div></section>`
+  +perfTable(rs,r=>r.md.brand,k=>k,{title:'Brand Performance',hd:'BRAND',attr:'brand'})}
+function vModel(rs){const q=S.mq.trim().toLowerCase();const rs2=q?rs.filter(r=>r.md.name.toLowerCase().includes(q)):rs;
+  const bm={};MD.forEach(m=>bm[m.name]=m.brand);
+  return kpis(rs,r=>r.md.brand,'BRAND')+`<div class="fbar"><input type="search" id="mq" placeholder="ค้นหารุ่น เช่น IPHONE 17, A56, RENO" value="${esc(S.mq)}" style="flex:1;max-width:420px;font-size:16px"><span class="note">${S.f.brand?'แบรนด์ '+esc(S.f.brand)+' · ':''}คลิกชื่อรุ่นเพื่อดู Shop Ranking ของรุ่นนั้น</span></div>`
+  +(rs2.length?perfTable(rs2,r=>r.md.name,k=>k,{title:'Sub Model Performance',hd:'SUB MODEL',attr:'model',extra:[['BRAND',k=>bm[k]]]}):'<div class="card empty">ไม่พบรุ่นที่ค้นหา</div>')}
+function vRank(rs){const L=Object.entries(group(rs,r=>r.si)).map(([k,o])=>({s:SH[k],m:met(o)})).filter(x=>isFinite(x.m.rr));
+  L.sort((a,b)=>b.m.rr-a.m.rr||b.m.act-a.m.act);L.forEach((x,i)=>x.rk=i+1);const n=L.length;if(S.rs>0)L.reverse();const v=S.m==='a'?km:fmt;
+  return dimCharts(rs,r=>r.s.type,'TYPE SHOP')+`<section class="card"><div class="th"><div><h2>Shop Ranking</h2><div class="note">เรียงตาม %RR · ${n} สาขา · ${S.m==='a'?'Net Amount':'Quantity'}${S.f.model?' · รุ่น '+esc(S.f.model):S.f.brand?' · แบรนด์ '+esc(S.f.brand):''}</div></div><button class="btn" id="rsort">${S.rs<0?'ดูสาขาที่ต้องเร่ง ▲':'ดูสาขาที่ดีสุด ▼'}</button></div>
+  <div class="tw"><table><thead><tr><th class="stk">#</th><th style="text-align:left">SHOP</th><th style="text-align:left">AREA</th><th style="text-align:left">TYPE</th><th>SIZE</th><th>TARGET</th><th>ACTUAL</th><th>%ACH</th><th>%RR</th><th>%MOM</th><th>STOCK</th></tr></thead><tbody>
+  ${L.map(x=>`<tr><td class="stk"><span class="rk${x.rk<=5?' top':x.rk>n-5?' bot':''}">${x.rk}</span></td><td class="tl">${esc(sn(x.s.name))}</td><td class="tl">${esc(ar(x.s.area))}</td><td class="tl">${esc(x.s.type)}</td><td>${esc(x.s.size)}</td><td class="num">${v(x.m.tgt)}</td><td class="num">${v(x.m.act)}</td><td class="num">${pct(x.m.ach)}</td><td><div class="rrc"><div class="mini"><i style="width:${Math.min(100,x.m.rr*100)}%;background:${stc(x.m.rr)}"></i></div><b class="num ${st(x.m.rr)}">${pct(x.m.rr)}</b></div></td><td class="num ${x.m.mom>=0?'g':'r'}">${isFinite(x.m.mom)?(x.m.mom>=0?'▲':'▼')+' '+pct(Math.abs(x.m.mom)):'–'}</td><td class="num">${fmt(x.m.sq)}</td></tr>`).join('')}</tbody></table></div></section>`}
+function vStock(rs){
+  const G=Object.entries(group(rs,r=>r.md.brand)).map(([k,o])=>({k,o,m:met(o,'q')})).sort((a,b)=>b.o.sa-a.o.sa);
+  const T=tot(rs),cv=o=>o.aq>0?o.sq/(o.aq/D.day):Infinity,cvs=c=>isFinite(c)?c.toFixed(0)+' วัน':'∞';
+  const cc=c=>c<7?'r':c>60?'y':'g';
+  const key=r=>r.si+'|'+r.mi;
+  const oos=rs.filter(r=>r.tq>=1&&r.sq<=0),idle=rs.filter(r=>r.sq>0&&r.aq<=0);
+  const sk=S.sk;const list=(sk==='oos'?oos.sort((a,b)=>b.tq-a.tq):idle.sort((a,b)=>b.sa-a.sa)).slice(0,300);
+  const mx=Math.max(...G.map(x=>x.o.sa),1);
+  return kpis(rs,r=>r.md.brand,'BRAND')+`<section class="card"><div class="th"><div><h2>Stock vs Sale Out · by Brand${MK()}</h2><div class="note">Cover (วัน) = Stock ÷ ยอดขายเฉลี่ยต่อวัน MTD · สี Cover: แดง &lt;7 วัน (เสี่ยงขาด) · เขียว 7–60 วัน · เหลือง &gt;60 วัน (ของค้าง)</div></div></div>
+  <div class="tw"><table><thead><tr><th class="stk">BRAND</th><th>Stock (เครื่อง)</th><th>Stock (฿)</th><th style="text-align:left">สัดส่วนมูลค่า Stock</th><th>Sale MTD (เครื่อง)</th><th>Target (เครื่อง)</th><th>Cover</th><th>สาขา×รุ่น ที่มีเป้าแต่ไม่มีของ</th><th>มีของแต่ยังไม่ขาย</th></tr></thead><tbody>
+  ${G.map(x=>{const c=cv(x.o),bR=rs.filter(r=>r.md.brand===x.k);return `<tr><td class="stk"><button class="cpill" data-brand="${esc(x.k)}">${esc(x.k)} ›</button></td><td class="num"><b>${fmt(x.o.sq)}</b></td><td class="num">${km(x.o.sa)}</td><td class="tl"><div class="mini" style="width:120px;display:inline-block;vertical-align:middle"><i style="width:${x.o.sa/mx*100}%;background:#64748B"></i></div> <span class="num">${pct(x.o.sa/(T.sa||1))}</span></td><td class="num">${fmt(x.o.aq)}</td><td class="num">${fmt(x.o.tq)}</td><td class="num"><span class="chip ${cc(c)}">${cvs(c)}</span></td><td class="num r">${bR.filter(r=>r.tq>=1&&r.sq<=0).length||'–'}</td><td class="num y">${bR.filter(r=>r.sq>0&&r.aq<=0).length||'–'}</td></tr>`}).join('')}</tbody>
+  <tfoot><tr><td class="stk">TOTAL</td><td class="num">${fmt(T.sq)}</td><td class="num">${km(T.sa)}</td><td></td><td class="num">${fmt(T.aq)}</td><td class="num">${fmt(T.tq)}</td><td class="num">${cvs(cv(T))}</td><td class="num">${oos.length}</td><td class="num">${idle.length}</td></tr></tfoot></table></div></section>
+  <section class="card"><div class="th"><div><h2>${sk==='oos'?'ไม่มีของ (OOS) แต่มีเป้า — ควรเติม':'มีของแต่ยังไม่ขาย — ควรผลักดัน'}</h2><div class="note">ราย สาขา × Sub Model · เรียงตาม${sk==='oos'?'เป้า (เครื่อง)':'มูลค่า Stock'} · แสดงสูงสุด 300 รายการ</div></div>
+  <div class="seg">${[['oos','OOS ควรเติม ('+oos.length+')'],['idle','ค้างยังไม่ขาย ('+idle.length+')']].map(([k,l])=>`<button data-sk="${k}" class="${sk===k?'on':''}">${l}</button>`).join('')}</div></div>
+  <div class="tw" style="max-height:520px"><table><thead><tr><th class="stk">SHOP</th><th style="text-align:left">AREA</th><th style="text-align:left">BRAND</th><th style="text-align:left">SUB MODEL</th><th>Target</th><th>Sale MTD</th><th>Stock</th><th>Stock (฿)</th></tr></thead><tbody>
+  ${list.map(r=>`<tr><td class="stk">${esc(sn(r.s.name))}</td><td class="tl">${esc(ar(r.s.area))}</td><td class="tl">${esc(r.md.brand)}</td><td class="tl">${esc(r.md.name)}</td><td class="num">${r.tq.toFixed(1)}</td><td class="num">${fmt(r.aq)}</td><td class="num ${r.sq?'':'r'}">${fmt(r.sq)}</td><td class="num">${fmt(r.sa)}</td></tr>`).join('')||'<tr><td colspan="8" class="empty">ไม่มีรายการ</td></tr>'}</tbody></table></div></section>`}
+
+/* ---------- ALL BRAND · Daily · WoW · MoM ---------- */
+const BCAT=b=>b==='IPHONE'?'APPLE IPHONE':b==='IPAD'?'APPLE IPAD':'INTER BRAND';
+const HOL=new Set(['2026-10-13','2026-10-23','2026-12-05','2026-12-10','2026-12-31']);
+const D0=()=>new Date(D.daily.start+'T00:00:00');
+const dOf=i=>{const d=D0();d.setDate(d.getDate()+i);return d};
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const isoWeek=d=>{const t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));const n=t.getUTCDay()||7;t.setUTCDate(t.getUTCDate()+4-n);const y=new Date(Date.UTC(t.getUTCFullYear(),0,1));return Math.ceil(((t-y)/864e5+1)/7)};
+const WD=['อา','จ','อ','พ','พฤ','ศ','ส'],WDE=['SUN','MON','TUE','WED','THU','FRI','SAT'];
+const dType=i=>{const d=dOf(i);return HOL.has(iso(d))?'h':(d.getDay()===0||d.getDay()===6)?'w':'d'};
+function dCtx(){
+  const [y,m]=S.dm.split('-').map(Number);const first=new Date(y,m-1,1),dim=new Date(y,m,0).getDate();
+  const off=Math.round((first-D0())/864e5);const lastIdx=D.daily.n-1;const N=Math.min(dim,lastIdx-off+1);
+  const pf=new Date(y,m-2,1),pdim=new Date(y,m-1,0).getDate(),poff=Math.round((pf-D0())/864e5);
+  const F=S.f;const sOk=s=>(!F.zone||s.zone===F.zone)&&(!F.area||s.area===F.area)&&(!F.type||s.type===F.type)&&(!F.size||s.size===F.size)&&(!F.loc||s.loc===F.loc)&&(!F.shop||s.code===F.shop);
+  const rows=D.daily.rows.map(r=>({s:SH[r[0]],si:r[0],b:r[1],v:r[2]})).filter(r=>sOk(r.s)&&gOk({brand:r.b,cat:BCAT(r.b)})&&(!F.brand||r.b===F.brand));
+  const T={};for(const r of ROWS){if(!sOk(r.s)||!gOk(r.md)||(F.brand&&r.md.brand!==F.brand))continue;const k=r.si+'|'+r.md.brand;T[k]=(T[k]||0)+r.tq}
+  const lbl=first.toLocaleDateString('en-GB',{month:'short'}),plbl=pf.toLocaleDateString('en-GB',{month:'short'});
+  return {y,m,dim,off,N,pdim,poff,rows,T,lbl,plbl,E:off+N-1};
+}
+const sumR=(v,a,b)=>{let s=0;for(let i=Math.max(0,a);i<=b;i++)s+=v[i]||0;return s};
+function dAgg(C,kf){const o={};for(const r of C.rows){const k=kf(r);const a=o[k]||(o[k]=new Array(D.daily.n).fill(0));for(let i=0;i<D.daily.n;i++)a[i]+=r.v[i]}return o}
+function tAgg(C,kf){const o={};for(const [k,v] of Object.entries(C.T)){const [si,b]=k.split('|');const kk=kf({si:+si,s:SH[si],b});const x=o[kk]||(o[kk]={});x[b]=(x[b]||0)+v}return o}
+function weeks(C){const W=[];let e=C.E;const s0=e-((dOf(e).getDay()+6)%7);for(let w=0;w<6;w++){const s=s0-7*w;if(s<0)break;W.unshift({s,e:w===0?e:s+6,n:isoWeek(dOf(s)),wtd:w===0&&(e-s)<6})}return W}
+const tPerDay=(C,tm,i)=>{const d=dOf(i),dm=d.getDate(),dim=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();const w=dm<=8?0:dm<=15?1:dm<=22?2:3;const len=[8,7,7,dim-22][w];if(typeof tm==='number')return tm*D.phase[w]/len;let s=0;for(const b in tm)s+=tm[b]*PHA(b)[w];return s/len};
+const achC=v=>!isFinite(v)?'':v>=1?'#3B82F6':v>=.9?'#F2C94C':v>=.75?'#F2C94C':v>=.55?'#EF9A9A':'#EF9A9A';
+const achDot=v=>isFinite(v)?`<i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${v>=1?'#60A5FA':v>=.9?'#FBBF24':v>=.75?'#FCD34D':v>=.55?'#F87171':'#EF4444'};margin-right:4px"></i>${pct(v)}`:'–';
+const chgCell=v=>isFinite(v)?`<td class="num" style="background:${v>=0?`rgba(16,185,129,${Math.min(.35,.06+Math.abs(v)*.5)})`:`rgba(239,68,68,${Math.min(.35,.06+Math.abs(v)*.5)})`}">${v>=0?'+':''}${pct(v)}</td>`:'<td class="num" style="color:var(--mut)">-</td>';
+function vDaily(){
+  const C=dCtx();window.__dc=C;if(C.N<=0)return '<div class="card empty">ยังไม่มีข้อมูลรายวันของเดือนนี้</div>';
+  const all=dAgg(C,()=>1)[1]||new Array(D.daily.n).fill(0);const tm=tAgg(C,()=>1)[1]||{},tmT=Object.values(tm).reduce((a,b)=>a+b,0),tdA=[...Array(C.dim).keys()].map(j=>tPerDay(C,tm,C.off+j)),tpd=tdA.slice(0,C.N).reduce((a,b)=>a+b,0)/C.N;
+  const cum=sumR(all,C.off,C.E),pcum=sumR(all,C.poff,C.poff+Math.min(C.N,C.pdim)-1),avg=cum/C.N;
+  let best=C.off;for(let i=C.off;i<=C.E;i++)if(all[i]>all[best])best=i;
+  const pass=[...Array(C.N).keys()].filter(j=>all[C.off+j]>=tdA[j]).length;
+  const W=weeks(C),cw=W[W.length-1],nd=cw.e-cw.s,wtd=sumR(all,cw.s,cw.e),pwtd=sumR(all,cw.s-7,cw.s-7+nd),wow=pwtd?wtd/pwtd-1:NaN,mom=pcum?cum/pcum-1:NaN;
+  const arw=x=>isFinite(x)?`<span class="${x>=0?'g':'r'}">${x>=0?'▲':'▼'} ${pct(Math.abs(x))}</span>`:'–';
+  const head=`<section class="kpis">
+  <div class="card kpi" style="--c:#3B82F6"><div class="kl">CUMULATIVE 1–${C.N}</div><div class="kv num">${fmt(cum)} <span style="font-size:.55em">เครื่อง</span></div><div class="ks num">${C.plbl} 1–${Math.min(C.N,C.pdim)} ${fmt(pcum)} ${arw(mom)}</div></div>
+  <div class="card kpi" style="--c:#6366F1"><div class="kl">AVG / DAY</div><div class="kv num">${fmt(avg)} <span style="font-size:.55em">เครื่อง</span></div><div class="ks num">Target/วัน (8779) เฉลี่ย ${fmt(tpd)} · ${pct(avg/tpd,0)}</div></div>
+  <div class="card kpi" style="--c:#F59E0B"><div class="kl">BEST DAY</div><div class="kv num">${dOf(best).getDate()} (${WDE[dOf(best).getDay()]})</div><div class="ks num">${fmt(all[best])} · ${pct(all[best]/avg,0)} ของค่าเฉลี่ย</div></div>
+  <div class="card kpi" style="--c:#10B981"><div class="kl">DAYS ≥ TARGET/DAY</div><div class="kv num">${pass} / ${C.N}</div><div class="ks">วันที่ยอดขายผ่าน Target รายวัน (8779)</div></div>
+  <div class="card kpi" style="--c:${mom>=0?'#10B981':'#EF4444'}"><div class="kl">%MOM (1–${C.N})</div><div class="kv num">${arw(mom)}</div><div class="ks">MTD เทียบช่วงวันเดียวกันเดือนก่อน</div></div>
+  <div class="card kpi" style="--c:${wow>=0?'#10B981':'#EF4444'}"><div class="kl">%WOW (WTD)</div><div class="kv num">${arw(wow)}</div><div class="ks">W${cw.n} ${nd+1} วัน เทียบช่วงเดียวกันสัปดาห์ก่อน</div></div></section>`;
+  // weekday avg
+  const wd=[0,0,0,0,0,0,0],wc=[0,0,0,0,0,0,0];for(let i=C.off;i<=C.E;i++){const g=dOf(i).getDay();wd[g]+=all[i];wc[g]++}
+  const ord=[1,2,3,4,5,6,0],wa=ord.map(g=>wc[g]?wd[g]/wc[g]:0),wm=Math.max(1,...wa);
+  const wkBars=`<div style="display:flex;gap:10px;align-items:flex-end;height:240px;padding-top:18px">${ord.map((g,j)=>`<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end"><span class="num" style="font-size:11.5px">${wc[g]?fmt(wa[j]):'–'}</span><div style="width:100%;max-width:56px;height:${wa[j]/wm*80}%;background:${g===0||g===6?'#C7DDF2':'#7EAED8'};border-radius:5px 5px 0 0"></div><span style="font-size:12px;color:var(--mut)">${WD[g]}</span></div>`).join('')}</div>`;
+  // wow by brand
+  const BA=dAgg(C,r=>r.b);const bw=Object.entries(BA).map(([k,v])=>{const a=sumR(v,cw.s,cw.e),p=sumR(v,cw.s-7,cw.s-7+nd);return[k,p?a/p-1:NaN]});
+  // achievement by week
+  const wach=W.map(w=>{let t=0;for(let i=w.s;i<=w.e;i++)t+=tPerDay(C,tm,i);const a=sumR(all,w.s,w.e);return{...w,a,t,r:t?a/t:NaN}});const wmx=Math.max(1,...wach.map(x=>x.r||0));
+  const achBars=`<div style="display:flex;gap:12px;align-items:flex-end;height:240px;padding-top:18px">${wach.map(w=>`<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end"><span class="num" style="font-size:11.5px">${pct(w.r)}</span><div style="width:100%;max-width:70px;height:${(w.r||0)/wmx*80}%;background:${w.r>=1?'#93C5FD':w.r>=.75?'#F2D08A':'#EFA3A0'};border-radius:5px 5px 0 0"></div><span style="font-size:12px;font-weight:700">W${w.n}${w.wtd?'*':''}</span></div>`).join('')}</div>`;
+  // day type
+  const dt={d:[0,0],w:[0,0],h:[0,0]};for(let i=C.off;i<=C.E;i++){const t=dType(i);dt[t][all[i]>=tdA[i-C.off]?0:1]++}
+  const dtRow=(l,x)=>`<tr><td class="tl">${l}</td><td class="num">${x[0]}</td><td class="num r">${x[1]}</td><td class="num">${x[0]+x[1]?pct(x[0]/(x[0]+x[1])):'-'}</td></tr>`;
+  const mid=`<section class="grid2" style="grid-template-columns:minmax(0,2fr) minmax(0,1fr)"><div class="card"><p class="ct">Daily Sales · ${C.lbl} ${C.y}</p><p class="cs">เส้นทึบ = เดือนนี้ · เส้นประเทา = ${C.plbl} · เส้นขั้นบันไดแดง = Target/วัน ตาม Phasing 8779 รายแบรนด์ (W1 1–8 · W2 9–15 · W3 16–22 · W4 23–${C.dim}) · สัดส่วนรวม ${[0,1,2,3].map(w=>{let s=0;for(const b in tm)s+=tm[b]*PHA(b)[w];return pct(tmT?s/tmT:0,0)}).join(' / ')}</p><div class="fig" style="height:280px"><svg id="dchart"></svg></div></div>
+  <div class="card"><p class="ct">Avg Sales by Weekday</p><p class="cs">ค่าเฉลี่ยต่อวัน แยกวันในสัปดาห์ · ${C.lbl} 1–${C.N}</p>${wkBars}</div></section>
+  <section class="charts"><div class="card"><p class="ct">%WoW by Brand</p><p class="cs">W${cw.n} WTD เทียบช่วงเดียวกันสัปดาห์ก่อน · คลิกแบรนด์ที่ปุ่มด้านบนเพื่อเจาะดู</p>${chgBars(bw)}</div>
+  <div class="card"><p class="ct">%Achievement by Week</p><p class="cs">6 สัปดาห์ล่าสุด (จันทร์–อาทิตย์) · Target สัปดาห์ = ผลรวม Target/วัน (8779) ของวันในสัปดาห์ · * = WTD</p>${achBars}</div>
+  <div class="card"><p class="ct">Days vs Target by Day Type</p><p class="cs">จำนวนวันที่ผ่าน / ไม่ผ่าน Target รายวัน · ${C.lbl} 1–${C.N}</p><div class="tw"><table><thead><tr><th style="text-align:left">DAY TYPE</th><th>PASS</th><th>FAIL</th><th>%PASS</th></tr></thead><tbody>${dtRow('วันธรรมดา',dt.d)}${dtRow('เสาร์–อาทิตย์',dt.w)}${dtRow('นักขัตฤกษ์',dt.h)}</tbody><tfoot><tr><td class="tl">TOTAL</td><td class="num">${dt.d[0]+dt.w[0]+dt.h[0]}</td><td class="num">${dt.d[1]+dt.w[1]+dt.h[1]}</td><td class="num">${pct((dt.d[0]+dt.w[0]+dt.h[0])/C.N)}</td></tr></tfoot></table></div></div></section>`;
+  window.__dd={all,C,tdA};
+  return head+mid+heatMap(C)+wowTable(C,W,tm)+momTable(C);
+}
+function drawDaily(){const s=$('#dchart');if(!s||!window.__dd)return;const {all,C,tdA}=window.__dd;
+  const draw=()=>{const Wd=s.clientWidth,H=s.clientHeight;if(!Wd)return;const L=46,Rr=10,T=10,B=26,n=31;
+    const cur=[...Array(C.N).keys()].map(j=>all[C.off+j]),prv=[...Array(C.pdim).keys()].map(j=>all[C.poff+j]);
+    const mx=Math.max(...tdA,...cur,...prv)*1.08,x=d=>L+(Wd-L-Rr)*(d/(n-1)),y=v=>T+(H-T-B)*(1-v/mx);
+    let g='';for(let k=0;k<=4;k++){const v=mx*k/4;g+=`<line x1="${L}" x2="${Wd-Rr}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end" font-size="11" fill="var(--mut)">${fmt(v)}</text>`}
+    for(let d=0;d<n;d++)if(Wd>520||d%3===0)g+=`<text x="${x(d)}" y="${H-8}" text-anchor="middle" font-size="11" fill="var(--mut)">${d+1}</text>`;
+    const pth=a=>a.map((v,i)=>(i?'L':'M')+x(i).toFixed(1)+','+y(v).toFixed(1)).join('');
+    g+=`<path d="${pth(prv)}" fill="none" stroke="#94A3B8" stroke-width="1.5" stroke-dasharray="4 3"/>`;
+    if(cur.length)g+=`<path d="${pth(cur)}L${x(cur.length-1)},${y(0)}L${x(0)},${y(0)}Z" fill="#3B82F6" opacity=".1"/><path d="${pth(cur)}" fill="none" stroke="#2563EB" stroke-width="2.2"/>`+cur.map((v,i)=>`<circle cx="${x(i)}" cy="${y(v)}" r="3" fill="#2563EB"><title>${i+1}: ${fmt(v)}</title></circle>`).join('');
+    g+=`<path d="${tdA.map((v,i)=>(i?'L'+(x(i)-(x(1)-x(0))/2).toFixed(1)+','+y(tdA[i-1]).toFixed(1)+'L'+(x(i)-(x(1)-x(0))/2).toFixed(1)+','+y(v).toFixed(1):'M'+x(0)+','+y(v).toFixed(1))).join('')}L${x(tdA.length-1)},${y(tdA[tdA.length-1])}" fill="none" stroke="#B91C1C" stroke-dasharray="6 4" stroke-width="1.4"/>`;
+    s.innerHTML=g};draw();if(!window.__dro){window.__dro=new ResizeObserver(()=>{const z=$('#dchart');if(z&&z===s)draw()});}window.__dro.disconnect();window.__dro.observe(s)}
+function heatMap(C){
+  const lv=S.hm,kf=lv==='area'?r=>r.s.area:r=>r.si,nf=lv==='area'?k=>k:k=>sn(SH[k].name);
+  const G=dAgg(C,kf);const keys=Object.keys(G).sort((a,b)=>lv==='area'?a.localeCompare(b):sumR(G[b],C.off,C.E)-sumR(G[a],C.off,C.E));
+  const days=[...Array(C.N).keys()].map(j=>C.off+j);const tot=new Array(D.daily.n).fill(0);keys.forEach(k=>days.forEach(i=>tot[i]+=G[k][i]));
+  const cell=(v,avg)=>{const r=avg?v/avg:1;const bg=r>=1?`rgba(59,130,246,${Math.min(.55,(r-1)*.9+.08)})`:`rgba(245,222,170,${Math.min(.85,(1-r)*1.2+.1)})`;return `<td class="num" style="background:${bg};text-align:center">${fmt(v)}</td>`};
+  const hd=days.map(i=>{const d=dOf(i),t=dType(i);return `<th style="text-align:center;${t!=='d'?'background:#DBEAFE;color:#1E3A8A':''}">${d.getDate()}<br><small>${WDE[d.getDay()]}</small></th>`}).join('');
+  window.__hmx={keys,G,days,nf,lv};
+  return `<section class="card"><div class="th"><div><h2>Heat Map · Daily Sales · ${esc(gName())}</h2><div class="note">หน่วยเครื่อง · สีเทียบค่าเฉลี่ยของแถวตัวเอง: น้ำเงิน = สูงกว่า · ส้ม = ต่ำกว่า · หัวสีฟ้า = เสาร์–อาทิตย์/วันหยุด</div></div>
+  <div style="display:flex;gap:8px"><div class="seg">${[['area','Area'],['shop','Shop']].map(([k,l])=>`<button data-hm="${k}" class="${lv===k?'on':''}">${l}</button>`).join('')}</div><button class="btn blue" id="dxls">คัดลอกไป Excel</button></div></div>
+  <div class="tw" style="max-height:${lv==='shop'?620:560}px"><table class="heat"><thead><tr><th class="stk">${lv==='area'?'AREA':'SHOP'}</th>${hd}<th>TOTAL</th><th>AVG/DAY</th></tr></thead><tbody>
+  ${keys.map(k=>{const v=G[k],t=sumR(v,C.off,C.E),a=t/C.N;return `<tr><td class="stk">${esc(nf(k))}</td>${days.map(i=>cell(v[i],a)).join('')}<td class="num"><b>${fmt(t)}</b></td><td class="num">${fmt(a)}</td></tr>`}).join('')}</tbody>
+  <tfoot><tr><td class="stk">TOTAL</td>${days.map(i=>`<td class="num" style="text-align:center">${fmt(tot[i])}</td>`).join('')}<td class="num">${fmt(sumR(tot,C.off,C.E))}</td><td class="num">${fmt(sumR(tot,C.off,C.E)/C.N)}</td></tr></tfoot></table></div></section>`}
+function copyDaily(){const h=window.__hmx;if(!h)return;const L=[[h.lv==='area'?'AREA':'SHOP',...h.days.map(i=>iso(dOf(i))),'TOTAL'].join('\t'),...h.keys.map(k=>[h.nf(k),...h.days.map(i=>h.G[k][i]),h.days.reduce((s,i)=>s+h.G[k][i],0)].join('\t'))];
+  navigator.clipboard.writeText(L.join('\n')).then(()=>toast('คัดลอกแล้ว — วางใน Excel ได้เลย'),()=>toast('คัดลอกไม่สำเร็จ'))}
+function wowTable(C,W,tmAll){
+  const lv=S.wl,kf={brand:r=>r.b,area:r=>r.s.area,shop:r=>r.si}[lv],nf=lv==='shop'?k=>sn(SH[k].name):k=>k;
+  const G=dAgg(C,kf),TG=tAgg(C,kf);const keys=[...new Set([...Object.keys(G),...Object.keys(TG)])].filter(k=>k!=='OTHER');
+  const calc=(v,tm)=>W.map((w,j)=>{let t=0;for(let i=w.s;i<=w.e;i++)t+=tPerDay(C,tm,i);const a=v?sumR(v,w.s,w.e):0;const pv=v&&j>0?sumR(v,W[j-1].s,W[j-1].s+(w.e-w.s)):NaN;return{a,t,r:t?a/t:NaN,wow:j>0&&pv?a/pv-1:NaN}});
+  const L=keys.map(k=>({k,c:calc(G[k],TG[k]||{})}));const last=W.length-1;L.sort((a,b)=>(isFinite(b.c[last].r)?b.c[last].r:-1)-(isFinite(a.c[last].r)?a.c[last].r:-1));
+  const tot=calc(dAgg(C,()=>1)[1],tmAll);
+  const wh=W.map(w=>`<th colspan="4" style="text-align:center;${w.wtd?'background:#BFDBFE':'background:var(--hq)'}">W${w.n} (${dOf(w.s).getDate()}/${dOf(w.s).getMonth()+1}–${dOf(w.e).getDate()}/${dOf(w.e).getMonth()+1})${w.wtd?' · WTD':''}</th>`).join('');
+  const sh=W.map(()=>'<th>ACTUAL</th><th>TARGET</th><th>%ACH</th><th>%WOW</th>').join('');
+  const cells=c=>c.map(x=>`<td class="num sl">${fmt(x.a)}</td><td class="num">${fmt(x.t)}</td><td class="num">${achDot(x.r)}</td>${chgCell(x.wow)}`).join('');
+  const nm=k=>lv==='brand'?`<button class="cpill" data-pb="${esc(k)}">${esc(k)} ›</button>`:esc(nf(k));
+  return `<section class="card"><div class="th"><div><h2>WoW Achievement · ${esc(gName())} <span class="ybadge">สัปดาห์ล่าสุด = WTD</span></h2><div class="note">ต่อสัปดาห์ (จันทร์–อาทิตย์): Actual | Target | %Ach | %WoW (เทียบจำนวนวันเท่ากัน) · Target/วัน = Target เดือน × %Phasing 8779 ของ Week ÷ วันใน Week (สัปดาห์ จ.–อา. ที่คร่อม Week รวมตามรายวัน) · เรียงตาม %Ach สัปดาห์ล่าสุด · ต.ค. ใช้ Target เดียวกับไฟล์เป้า</div></div>
+  <div class="seg">${[['brand','Brand'],['area','Area'],['shop','Shop']].map(([k,l])=>`<button data-wl="${k}" class="${lv===k?'on':''}">${l}</button>`).join('')}</div></div>
+  <div class="tw" style="max-height:620px"><table class="two"><thead><tr><th class="stk" rowspan="2" style="vertical-align:bottom">${lv.toUpperCase()}</th>${wh}</tr><tr>${sh}</tr></thead>
+  <tbody>${L.map(x=>`<tr><td class="stk">${nm(x.k)}</td>${cells(x.c)}</tr>`).join('')}</tbody>
+  <tfoot><tr><td class="stk">TOTAL (${esc(gName())})</td>${cells(tot)}</tr></tfoot></table></div>
+  <p class="note">%Ach: <span style="color:#3B82F6">●</span> ≥100 · <span style="color:#FBBF24">●</span> 75–99 · <span style="color:#EF4444">●</span> &lt;75</p></section>`}
+function momTable(C){
+  const lv=S.ml,n=C.N,pn=Math.min(C.N,C.pdim);
+  const BA=dAgg(C,r=>r.b);const top=Object.entries(BA).filter(([k])=>k!=='OTHER').map(([k,v])=>[k,sumR(v,C.off,C.E)]).sort((a,b)=>b[1]-a[1]).slice(0,8).map(x=>x[0]);
+  const cols=[null,...top];const kf=lv==='area'?r=>r.s.area:r=>r.si;
+  const cube={};for(const r of C.rows){const k=kf(r);const c=cube[k]||(cube[k]={});for(const b of [null,r.b]){if(b!==null&&!top.includes(b))continue;const kk=b||'ALL';const a=c[kk]||(c[kk]=[0,0]);a[0]+=sumR(r.v,C.off,C.E);a[1]+=sumR(r.v,C.poff,C.poff+pn-1)}}
+  const cellsOf=c=>cols.map(b=>{const a=(c&&c[b||'ALL'])||[0,0];const m=a[1]?a[0]/a[1]-1:NaN;return `<td class="num sl">${fmt(a[0])}</td><td class="num" style="color:var(--mut)">${fmt(a[1])}</td>${a[1]?chgCell(m):a[0]?'<td class="num"><span class="chip" style="background:#DBEAFE;color:#1E40AF">New</span></td>':'<td class="num">-</td>'}`}).join('');
+  const merge=list=>{const o={};for(const c of list)for(const [k,v] of Object.entries(c||{})){const a=o[k]||(o[k]=[0,0]);a[0]+=v[0];a[1]+=v[1]}return o};
+  let body='';
+  if(lv==='area'){const Z={};for(const s of SH){(Z[s.zone]=Z[s.zone]||new Set()).add(s.area)}
+    for(const z of Object.keys(Z).sort()){const ar=[...Z[z]].sort().filter(a=>cube[a]);if(!ar.length)continue;body+=`<tr style="font-weight:800;background:var(--soft)"><td class="stk" style="background:var(--soft)">${esc(z)}</td>${cellsOf(merge(ar.map(a=>cube[a])))}</tr>`+ar.map(a=>`<tr><td class="stk" style="padding-left:22px">${esc(a)}</td>${cellsOf(cube[a])}</tr>`).join('')}}
+  else body=Object.keys(cube).sort((a,b)=>((cube[b].ALL||[0])[0])-((cube[a].ALL||[0])[0])).map(k=>`<tr><td class="stk">${esc(sn(SH[k].name))}</td>${cellsOf(cube[k])}</tr>`).join('');
+  const L1=C.lbl.toUpperCase(),L0=C.plbl.toUpperCase();
+  return `<section class="card"><div class="th"><div><h2>MoM Table · ${esc(gName())} <span class="ybadge">MTD 1–${n}</span></h2><div class="note">${L1} / ${L0} = วันที่ 1–${n} (MTD เทียบช่วงวันเดียวกัน) · คอลัมน์ = รวม + Top 8 Brand ตามยอด MTD · New = เดือนก่อนไม่มียอด</div></div>
+  <div class="seg">${[['area','Area'],['shop','Shop']].map(([k,l])=>`<button data-ml="${k}" class="${lv===k?'on':''}">${l}</button>`).join('')}</div></div>
+  <div class="tw" style="max-height:680px"><table class="two"><thead><tr><th class="stk" rowspan="2" style="vertical-align:bottom">${lv==='area'?'AREA':'SHOP'}</th>${cols.map(b=>`<th colspan="3" style="text-align:center;background:${b?'var(--hq)':'#BFDBFE'}">${b?`<button class="cpill" data-pb="${esc(b)}">${esc(b)} ›</button>`:esc(gName())}</th>`).join('')}</tr>
+  <tr>${cols.map(()=>`<th>${L1}<br>MTD</th><th>${L0}<br>MTD</th><th>%MOM</th>`).join('')}</tr></thead><tbody>${body}</tbody>
+  <tfoot><tr><td class="stk">TOTAL</td>${cellsOf(merge(Object.values(cube)))}</tr></tfoot></table></div></section>`}
+
+/* ---------- LINE summary ---------- */
+function showLine(){const rs=filtered();const q=met(tot(rs),'q'),a=met(tot(rs),'a');
+  const A=Object.entries(group(rs,r=>r.s.area)).map(([k,o])=>[ar(k),met(o,'q')]).filter(x=>isFinite(x[1].rr)).sort((x,y)=>y[1].rr-x[1].rr);
+  const B=Object.entries(group(rs,r=>r.md.brand)).map(([k,o])=>[k,met(o,'q')]).filter(x=>isFinite(x[1].rr)).sort((x,y)=>y[1].rr-x[1].rr);
+  const p=v=>pct(v,0),ic=v=>v>=1?'🟢':v>=.8?'🟡':'🔴';
+  const t=`📱 Device Performance ${D.month} (Day ${D.day}/${D.days})${D.mock?' [Actual จำลอง]':''}
+ขอบเขต: ${gName()}${S.f.area?' · '+S.f.area:''}${S.f.brand?' · '+S.f.brand:''}
+
+✅ Qty: ${fmt(q.act)} / ${fmt(q.tgt)} เครื่อง · %ACH ${pct(q.ach)} · %RR ${p(q.rr)} ${ic(q.rr)}
+💰 Net: ฿${km(a.act)} / ฿${km(a.tgt)} · %ACH ${pct(a.ach)} · %RR ${p(a.rr)} ${ic(a.rr)}
+📈 Run rate ปิดเดือน: ${fmt(q.rrv)} เครื่อง · ฿${km(a.rrv)}
+
+🏆 Area นำ (%RR Qty)
+${A.slice(0,3).map(([k,m],i)=>`${i+1}. ${k} ${p(m.rr)}`).join('\n')}
+⚠️ Area ต้องเร่ง
+${A.slice(-3).reverse().map(([k,m])=>`• ${k} ${p(m.rr)}`).join('\n')}
+
+🏷️ Brand (%RR Qty)
+${B.map(([k,m])=>`${ic(m.rr)} ${k} ${fmt(m.act)}/${fmt(m.tgt)} (${p(m.rr)})`).join('\n')}`;
+  $('#mbox').innerHTML=`<h3>สรุปสำหรับ LINE</h3><p class="note">ตามตัวกรองปัจจุบัน · แก้ไขข้อความได้ก่อนคัดลอก</p><textarea id="ltxt">${esc(t)}</textarea><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px"><button class="btn" data-close>ปิด</button><button class="btn blue" id="lcopy">คัดลอก</button></div>`;
+  $('#modal').classList.add('on');$('#lcopy').onclick=()=>navigator.clipboard.writeText($('#ltxt').value).then(()=>toast('คัดลอกแล้ว'),()=>toast('คัดลอกไม่สำเร็จ — เลือกข้อความแล้วกด Ctrl+C'))}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,106 @@
+#!/usr/bin/env python3
+"""Build data.json for the Device Performance dashboard.
+
+usage: python3 pipeline/build.py CHUNK_FILE [CHUNK_FILE ...]
+  CHUNK_FILE = saved output of __dv.chunk(i) (tool-result JSON or plain text); all chunks of one run.
+Reads pipeline/target.json, prodmap.json, phasing.json, history/*.json. Writes ./data.json and updates prodmap.json
+with newly seen product codes.
+"""
+import json, re, sys, os, collections, datetime
+P = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(P)
+sys.path.insert(0, P)
+import mapper
+
+def load(n): return json.load(open(os.path.join(P, n), encoding='utf-8'))
+
+text = ''
+for f in sys.argv[1:]:
+    raw = open(f, encoding='utf-8').read()
+    try:
+        j = json.loads(raw); raw = j[0]['text'] if isinstance(j, list) and j and isinstance(j[0], dict) else raw
+    except Exception:
+        pass
+    if '#END' not in raw: sys.exit(f'chunk file {f} has no #END marker (truncated?)')
+    text += raw.split('#END')[0] + '\n'
+lines = re.findall(r'(?:(?<=[;"\n])|^)([MSDKU]\|[^;"\n]*)', text)
+if not lines: sys.exit('no collector lines found')
+
+T = load('target.json'); PM = load('prodmap.json'); PH = load('phasing.json')
+keys, pmap = PM['keys'], PM['map']
+shops = T['shops']; sidx = {s[0]: i for i, s in enumerate(shops)}
+
+U = {}
+meta = None
+for l in lines:
+    a = l.split('|')
+    if a[0] == 'M': meta = a
+    elif a[0] == 'U': U[a[1]] = a[2]
+if not meta: sys.exit('no M line')
+asof, lastbill, mstart = meta[1], meta[2], meta[3]
+asd = datetime.date.fromisoformat(asof)
+
+def other_key(desc):
+    p = mapper.parse_prod(desc); b = (p[0] if p else 'OTHER') + ' (รุ่นอื่นนอกเป้า)'
+    if b not in keys: keys.append(b)
+    return keys.index(b)
+
+newmap = {}
+for code, desc in U.items():
+    if re.search(r'\bDEMO\b', desc.upper()): newmap[code[4:]] = -1; continue
+    s = mapper.match(desc)
+    newmap[code[4:]] = keys.index(s) if s else other_key(desc)
+pmap.update(newmap)
+
+def kidx(k):
+    if k.startswith('c'): return newmap.get(k[5:], other_key('H/S,OTHER'))
+    k = int(k)
+    return k if k >= 0 else other_key('H/S,OTHER')
+
+COLS = ['s','m','tq','tn','pc','as','aq','an','dq','dn','nq','nn','lq','ln','sq','sn']
+R = collections.defaultdict(lambda: [0.0] * 14)
+for shop, sm, tq, tn, pc, ass in T['rows']:
+    a = R[(shop, keys.index(sm))]; a[0] += tq; a[1] += tn; a[2] = max(a[2], pc); a[3] = max(a[3], ass)
+for shop, k, nq, nn in load('history/nov_by_key.json')['rows']:
+    if shop in sidx: a = R[(shop, k)]; a[8] += nq; a[9] += nn
+daily = {}
+out_sh = collections.Counter()
+for l in lines:
+    a = l.split('|')
+    if a[0] == 'S':
+        if a[1] not in sidx: out_sh['sale'] += int(a[3]); continue
+        r = R[(a[1], kidx(a[2]))]; v = [float(x) for x in a[3:9]]
+        r[4] += v[0]; r[5] += v[1]; r[6] += v[2]; r[7] += v[3]; r[10] += v[4]; r[11] += v[5]
+    elif a[0] == 'K':
+        if a[1] not in sidx: out_sh['stock'] += int(a[3]); continue
+        r = R[(a[1], kidx(a[2]))]; r[12] += float(a[3]); r[13] += float(a[4])
+    elif a[0] == 'D':
+        v = [int(x) if x else 0 for x in a[3].split('.')] if len(a) > 3 else []
+        daily[(a[1], a[2])] = v + [0] * (asd.day - len(v))
+
+H = load('history/daily_oct_nov.json'); nh = H['n']
+cube = {(s, b): v[:nh] + [0] * asd.day for s, b, v in H['rows']}
+for k, v in daily.items():
+    cube.setdefault(k, [0] * (nh + asd.day))[nh:nh + asd.day] = v[:asd.day]
+
+sm = T['submodels']
+models = []
+for k in keys:
+    if k in sm: models.append([k, sm[k][0], sm[k][1]])
+    else:
+        b = k.split(' (')[0]; models.append([k, b, {'IPHONE': 'APPLE IPHONE', 'IPAD': 'APPLE IPAD'}.get(b, 'INTER BRAND')])
+rows = [[sidx[s], k, round(a[0], 2), round(a[1]), int(a[2]), int(a[3]), *[int(round(x)) for x in a[4:]]] for (s, k), a in R.items() if s in sidx]
+now = datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None) + datetime.timedelta(hours=7)
+days_in_month = (datetime.date(asd.year + asd.month // 12, asd.month % 12 + 1, 1) - datetime.timedelta(days=1)).day
+out = dict(asof=asof, day=asd.day, days=days_in_month, month=asd.strftime('%b %Y'), mock=False, lastbill=lastbill,
+           generated=now.strftime('%Y-%m-%d %H:%M'), phase=PH['phase'], phaseB=PH['phaseB'], weeks=PH['weeks'],
+           shops=shops, models=models, cols=COLS, rows=rows,
+           daily={'start': H['start'], 'n': nh + asd.day, 'rows': [[sidx[s], b, v] for (s, b), v in cube.items() if s in sidx]},
+           src={'target': T['source'],
+                'sale': f'TSM Inventory · Daily Sales Report (บ.ไวร์เออ แอนด์ ไวร์เลส) 1–{asd.day} {asd.strftime("%b")} {asd.year} ถึงบิล {lastbill} · H/S + IPAD · พ.ย. จากไฟล์ประวัติ',
+                'stock': f'Stock Balance Summary By Product (Retail) ณ {asd.day} {asd.strftime("%b")} {asd.year} · ไม่รวมเครื่อง DEMO',
+                'phase': PH['src'], 'daily': 'Daily Sales Report 1 ต.ค. 2026 – วันล่าสุด · หน่วยเครื่อง ราย Shop × Brand × วัน'})
+json.dump(out, open(os.path.join(ROOT, 'data.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+json.dump({'keys': keys, 'map': pmap}, open(os.path.join(P, 'prodmap.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+tot = lambda i: sum(r[i] for r in rows)
+print(json.dumps({'asof': asof, 'lastbill': lastbill, 'qtyMTD': tot(6), 'netMTD': tot(7), 'qtyToday': tot(8), 'stockQty': tot(14),
+                  'targetQty': round(tot(2)), 'newProducts': len(newmap), 'outsideTargetShops': dict(out_sh), 'rows': len(rows)}, ensure_ascii=False))
