@@ -98,6 +98,7 @@ tr.top td{background:#F0FDF4}tr.bot td{background:#FEF2F2}
 .exl{margin:4px 0 0;padding-left:20px;display:grid;gap:7px;font-size:14px;line-height:1.55}.exl li::marker{color:#3B82F6}
 .nsk{display:flex;gap:18px;margin-top:4px;font-size:13.5px;flex-wrap:wrap}.nsk b{font-size:18px}
 .heat td,.heat th{padding:6px 7px;font-size:12.5px}
+.fig{position:relative;height:320px}.fig>svg{position:absolute;inset:0;width:100%;height:100%;display:block}
 .empty{padding:30px;text-align:center;color:var(--mut)}.load{padding:60px;text-align:center;color:var(--mut)}
 .modal{position:fixed;inset:0;background:#0f172a66;display:none;place-items:center;z-index:50;padding:16px}.modal.on{display:grid}
 .mbox{background:var(--card);border-radius:18px;max-width:760px;width:100%;max-height:86vh;overflow:auto;padding:18px;border:1px solid var(--line)}
@@ -435,7 +436,7 @@ function vDaily(){
   // day type
   const dt={d:[0,0],w:[0,0],h:[0,0]};for(let i=C.off;i<=C.E;i++){const t=dType(i);dt[t][all[i]>=tdA[i-C.off]?0:1]++}
   const dtRow=(l,x)=>`<tr><td class="tl">${l}</td><td class="num">${x[0]}</td><td class="num r">${x[1]}</td><td class="num">${x[0]+x[1]?pct(x[0]/(x[0]+x[1])):'-'}</td></tr>`;
-  const mid=`<section class="grid2" style="grid-template-columns:minmax(0,2fr) minmax(0,1fr)"><div class="card"><p class="ct">Daily Sales · ${C.lbl} ${C.y}</p><p class="cs">เส้นทึบ = เดือนนี้ · เส้นประเทา = ${C.plbl} · เส้นขั้นบันไดแดง = Target/วัน ตาม Phasing 8779 รายแบรนด์ (W1 1–8 · W2 9–15 · W3 16–22 · W4 23–${C.dim}) · สัดส่วนรวม ${[0,1,2,3].map(w=>{let s=0;for(const b in tm)s+=tm[b]*PHA(b)[w];return pct(tmT?s/tmT:0,0)}).join(' / ')}</p><div class="fig" style="height:280px"><svg id="dchart"></svg></div></div>
+  const mid=`<section class="grid2" style="grid-template-columns:minmax(0,2fr) minmax(0,1fr)"><div class="card"><p class="ct">Daily Sales · ${C.lbl} ${C.y}</p><p class="cs">เส้นทึบ = เดือนนี้ · เส้นประเทา = ${C.plbl} · เส้นขั้นบันไดแดง = Target/วัน ตาม Phasing 8779 รายแบรนด์ (W1 1–8 · W2 9–15 · W3 16–22 · W4 23–${C.dim}) · สัดส่วนรวม ${[0,1,2,3].map(w=>{let s=0;for(const b in tm)s+=tm[b]*PHA(b)[w];return pct(tmT?s/tmT:0,0)}).join(' / ')}</p><div class="fig" style="height:320px"><svg id="dchart"></svg></div></div>
   <div class="card"><p class="ct">Avg Sales by Weekday</p><p class="cs">ค่าเฉลี่ยต่อวัน แยกวันในสัปดาห์ · ${C.lbl} 1–${C.N}</p>${wkBars}</div></section>
   <section class="charts"><div class="card"><p class="ct">%WoW by Brand</p><p class="cs">W${cw.n} WTD เทียบช่วงเดียวกันสัปดาห์ก่อน · คลิกแบรนด์ที่ปุ่มด้านบนเพื่อเจาะดู</p>${chgBars(bw)}</div>
   <div class="card"><p class="ct">%Achievement by Week</p><p class="cs">6 สัปดาห์ล่าสุด (จันทร์–อาทิตย์) · Target สัปดาห์ = ผลรวม Target/วัน (8779) ของวันในสัปดาห์ · * = WTD</p>${achBars}</div>
