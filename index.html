@@ -582,7 +582,50 @@ const regionOf=s=>s.zone==='BMA'?'BMA':UPC1.has(s.area)?'UPC I':'UPC II';
 function mdlName(n){let x=n.replace(/\s*\(รุ่นอื่นนอกเป้า\)$/,'').replace(/\s+(\d+\/)?\d+(GB|TB)$/i,'').replace(/\s+(WI-FI\+CELLULAR|WIFI\+CELLULAR|WI-FI|WIFI|5G|4G|LTE)$/i,'');
   if(/รุ่นอื่นนอกเป้า/.test(n))return 'Other (นอกเป้า)';
   return x.replace(/^IPHONE/,'iPhone').replace(/^IPAD/,'iPad').replace(/PROMAX/g,'Pro Max').replace(/\bPRO\b/g,'Pro').replace(/\bAIR\b/g,'Air').replace(/\bMINI\b/g,'mini')}
+const smN=n=>/^(IPHONE|IPAD)/.test(n)&&!/รุ่นอื่น/.test(n)?mdlName(n)+' '+((n.match(/\d+(GB|TB)$/)||[''])[0]):n;
+function stockLine(){
+  const rs=filtered();const sh=s=>sn(s.name);const f1=v=>isFinite(v)?v.toFixed(1):'∞';
+  const dem=r=>r.l4q>0?r.l4q/4:(r.tq>=1?r.tq*7/D.days:0);   // demand per week: 4-wk avg, else target/week
+  const T=tot(rs),tw=(T.l4q||0)/4,tc=tw>0?T.sq/tw:Infinity;
+  const NAT={};for(const r of rs){const g=NAT[r.mi]||(NAT[r.mi]={sq:0,l4:0,tq:0});g.sq+=r.sq;g.l4+=r.l4q||0;g.tq+=r.tq}
+  const notIn=Object.entries(NAT).filter(([mi,g])=>g.sq<=0&&g.l4<=0&&g.tq>=1).map(([mi,g])=>[MD[mi].name,g.tq]).sort((a,b)=>b[1]-a[1]);
+  const cells=rs.filter(r=>{const g=NAT[r.mi];return g.sq>0||g.l4>0}).map(r=>({r,d:dem(r),sq:r.sq})).filter(x=>x.d>0||x.sq>0);
+  const short=cells.filter(x=>x.d>=0.5&&x.sq<x.d*1);                 // cover < 1 week
+  const over=cells.filter(x=>x.sq>=3&&(x.d===0||x.sq/x.d>8));        // cover > 8 weeks or no demand
+  short.forEach(x=>x.need=Math.max(1,Math.ceil(x.d*2-x.sq)));over.forEach(x=>x.ex=Math.max(1,Math.floor(x.sq-x.d*4)));
+  const fam=r=>mdlName(r.md.name);
+  const famA={},smA={};for(const x of cells){const k=fam(x.r),s=x.r.md.name;for(const [o,kk] of [[famA,k],[smA,s]]){const g=o[kk]||(o[kk]={sq:0,d:0,sh:0,ov:0,b:x.r.md.brand});g.sq+=x.sq;g.d+=x.d}}
+  for(const x of short){famA[fam(x.r)].sh++;smA[x.r.md.name].sh++}for(const x of over){famA[fam(x.r)].ov++;smA[x.r.md.name].ov++}
+  const cv=g=>g.d>0?g.sq/g.d:Infinity;
+  const dt=new Date(D.asof+'T00:00:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}).replace(',','');
+  const scope=gName()==='ALL DEVICE'?'Device':gName();const flt=[S.f.zone,S.f.area,S.f.type,S.f.shop&&sh(SH.find(s=>s.code===S.f.shop))].filter(Boolean).join(' · ');
+  const L=[];
+  L.push(`📦 Stock Alert · ${scope} · ${dt}${flt?'\n📌 '+flt:''}`);
+  L.push(`Stock ${fmt(T.sq)} · ขาย 4W ${fmt(T.l4q||0)} (${fmt(tw)}/wk) · Cover ${f1(tc)} wk`);
+  L.push(`🔴 ขาด ${short.length} จุด · 🟠 เกิน ${over.length} จุด (สาขา×รุ่น)`);
+  const oneB=S.grp.startsWith('b:')||S.grp==='APPLE IPHONE'||S.grp==='APPLE IPAD'||S.f.brand;
+  if(!oneB){const B={};for(const x of cells){const b=x.r.md.brand;const g=B[b]||(B[b]={sq:0,d:0,sh:0,ov:0});g.sq+=x.sq;g.d+=x.d}for(const x of short)B[x.r.md.brand].sh++;for(const x of over)B[x.r.md.brand].ov++;
+    L.push('','🏷️ By Brand (Cover · ขาด / เกิน จุด)');Object.entries(B).filter(([b])=>b!=='OTHER').sort((a,b)=>cv(a[1])-cv(b[1])).forEach(([b,g])=>L.push(`${cv(g)<2?'🔴':cv(g)>8?'🟠':'🟢'} ${b}: ${f1(cv(g))} wk · ขาด ${g.sh} / เกิน ${g.ov}`))}
+  const fl=Object.entries(famA).filter(([k,g])=>g.d>=1&&!/^Other/.test(k)).sort((a,b)=>cv(a[1])-cv(b[1]));
+  L.push('','🔴 Model ใกล้ขาด (Cover ทั้งประเทศ < 2 wk)');const fs=fl.filter(([,g])=>cv(g)<2).slice(0,6);
+  L.push(...(fs.length?fs.map(([k,g],i)=>`${i+1}. ${oneB?'':g.b+' · '}${k}: Stock ${fmt(g.sq)} · Demand ${fmt(g.d)}/wk · ${f1(cv(g))} wk · ขาด ${g.sh} สาขา`):['– ไม่มี']));
+  L.push('','🔻 Sub Model ขาดหลายสาขา (Top 5)');const ss=Object.entries(smA).filter(([k,g])=>g.sh>0&&!/รุ่นอื่น/.test(k)).sort((a,b)=>b[1].sh-a[1].sh||cv(a[1])-cv(b[1])).slice(0,5);
+  L.push(...(ss.length?ss.map(([k,g],i)=>`${i+1}. ${k}: ขาด ${g.sh} สาขา · Cover ${f1(cv(g))} wk`):['– ไม่มี']));
+  L.push('','🏪 Shop ของขาด (Top 8 · ขายดีแต่ของไม่พอ)');const sl=[...short].sort((a,b)=>b.d-a.d).slice(0,8);
+  L.push(...(sl.length?sl.map((x,i)=>`${i+1}. ${sh(x.r.s)} · ${smN(x.r.md.name)} · Stock ${fmt(x.sq)} · ${x.r.l4q>0?'ขาย':'เป้า'} ${f1(x.d)}/wk → เติม ${x.need}`):['– ไม่มี']));
+  L.push('','🏬 Shop ของเกิน (Top 8 · เกิน = Stock − ขาย 4 wk)');const ol=[...over].sort((a,b)=>b.ex*(b.r.sa/b.sq||0)-a.ex*(a.r.sa/a.sq||0)).slice(0,8);
+  L.push(...(ol.length?ol.map((x,i)=>`${i+1}. ${sh(x.r.s)} · ${smN(x.r.md.name)} · Stock ${fmt(x.sq)} · ${x.d?f1(x.sq/x.d)+' wk':'ไม่มียอด 4W'} → เกิน ${x.ex}`):['– ไม่มี']));
+  // transfer suggestions within same area & sub model
+  const tr=[];const pool={};for(const x of over){const k=x.r.s.area+'|'+x.r.mi;(pool[k]=pool[k]||[]).push({...x,left:x.ex})}
+  for(const x of [...short].sort((a,b)=>b.d-a.d)){const k=x.r.s.area+'|'+x.r.mi;const P=pool[k];if(!P)continue;let need=x.need;for(const p of P){if(need<=0)break;if(p.left<=0||p.r.si===x.r.si)continue;const n=Math.min(need,p.left);p.left-=n;need-=n;tr.push({from:p.r.s,to:x.r.s,m:x.r.md.name,n})}}
+  if(notIn.length)L.push('','⚪ มีเป้าแต่ยังไม่มีของ/ยังไม่มียอดในระบบ',...notIn.slice(0,5).map(([n,t])=>`• ${n} (เป้า ${fmt(t)} เครื่อง)`));
+  L.push('','🔁 แนะนำโอนในพื้นที่เดียวกัน (Top 6)');L.push(...(tr.length?tr.slice(0,6).map(t=>`• ${sh(t.from)} → ${sh(t.to)} · ${smN(t.m)} × ${t.n}`):['– ไม่มีคู่โอนใน Area เดียวกัน']));
+  L.push('',`เกณฑ์: ขาด = Cover < 1 wk · เกิน = Cover > 8 wk (≥3 เครื่อง) หรือไม่มียอด 4W · Demand = ขายเฉลี่ย 4 สัปดาห์ (ถ้าสาขานั้นไม่มียอดใช้ Target/สัปดาห์) · เติมให้พอ 2 wk · เกินคิดเทียบ 4 wk · Stock ไม่รวม DEMO`);
+  return L.join('\n');
+}
 function showLine(){
+  if(S.tab==='stock'){const t=stockLine();$('#mbox').innerHTML=`<h3>สรุป Stock Alerts สำหรับ LINE</h3><p class="note">ตามปุ่มแบรนด์และตัวกรองปัจจุบัน · เลือกแบรนด์ด้านบน (เช่น iPhone) เพื่อดูราย Model / Sub Model / Shop ของแบรนด์นั้น · แก้ไขข้อความได้ก่อนคัดลอก</p><textarea id="ltxt">${esc(t)}</textarea><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px"><button class="btn" data-close>ปิด</button><button class="btn blue" id="lcopy">คัดลอก</button></div>`;
+    $('#modal').classList.add('on');$('#lcopy').onclick=()=>navigator.clipboard.writeText($('#ltxt').value).then(()=>toast('คัดลอกแล้ว'),()=>toast('คัดลอกไม่สำเร็จ — เลือกข้อความแล้วกด Ctrl+C'));return}
   const rs=filtered();const day=D.day,dim=D.days,w=day<=8?0:day<=15?1:day<=22?2:3,len=[8,7,7,dim-22][w];
   const tD=r=>r.tq*PHA(r.md.brand)[w]/len;
   const agg=kf=>{const o={};for(const r of rs){const k=kf(r);const a=o[k]||(o[k]={t:0,a:0});a.t+=tD(r);a.a+=r.dq}return o};
