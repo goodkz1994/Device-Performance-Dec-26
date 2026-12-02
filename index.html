@@ -12,8 +12,8 @@
    PICTURE: KPI row + ranked area bars + brand/model grid
    COLOUR/TYPE: #F8FAFC ground, white cards, green/amber/red status; Sarabun
    LAYOUT: top nav, pastel header band, filters, cards, charts, sticky tables */
-:root{color-scheme:light;--bg:#F8FAFC;--card:#fff;--ink:#0F172A;--mut:#64748B;--line:#E2E8F0;--soft:#F1F5F9;--g:#10B981;--y:#F59E0B;--r:#EF4444;--r2:#F87171;--b:#3B82F6;--pill:#E0EDFF;--pillt:#1E3A8A;--hq:#E0F2FE;--ha:#E2E8F0;--tot:#CBD5E1;--hov:#EFF6FF;--band:linear-gradient(100deg,#DCFCE7 0%,#E0F2FE 50%,#EDE9FE 100%)}
-:root[data-theme=dark]{color-scheme:dark;--bg:#0B1220;--card:#111A2E;--ink:#E2E8F0;--mut:#94A3B8;--line:#24324D;--soft:#17223A;--pill:#1E2E52;--pillt:#BFDBFE;--hq:#12304A;--ha:#1D2A44;--tot:#2A3B5C;--hov:#1A2847;--band:linear-gradient(100deg,#0F2B22 0%,#10263D 50%,#211A3D 100%)}
+:root{color-scheme:light;--bg:#F8FAFC;--card:#fff;--ink:#0F172A;--mut:#64748B;--line:#E2E8F0;--soft:#F1F5F9;--g:#10B981;--y:#F59E0B;--r:#EF4444;--r2:#F87171;--b:#3B82F6;--pill:#E0EDFF;--pillt:#1E3A8A;--hq:#E0F2FE;--ha:#E2E8F0;--tot:#CBD5E1;--hov:#EFF6FF;--hw:#BFDBFE;--hwt:#1E3A8A;--band:linear-gradient(100deg,#DCFCE7 0%,#E0F2FE 50%,#EDE9FE 100%)}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0B1220;--card:#111A2E;--ink:#E2E8F0;--mut:#94A3B8;--line:#24324D;--soft:#17223A;--pill:#1E2E52;--pillt:#BFDBFE;--hq:#12304A;--ha:#1D2A44;--tot:#2A3B5C;--hov:#1A2847;--hw:#1E3A8A;--hwt:#E0EDFF;--band:linear-gradient(100deg,#0F2B22 0%,#10263D 50%,#211A3D 100%)}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Sarabun,system-ui,sans-serif;overflow-x:clip}
 button,select,input{font:inherit;color:inherit}button{cursor:pointer}
@@ -532,8 +532,8 @@ function heatMap(C){
   const lv=S.hm,kf=lv==='area'?r=>r.s.area:r=>r.si,nf=lv==='area'?k=>k:k=>sn(SH[k].name);
   const G=dAgg(C,kf);const keys=Object.keys(G).sort((a,b)=>lv==='area'?a.localeCompare(b):sumR(G[b],C.off,C.E)-sumR(G[a],C.off,C.E));
   const days=[...Array(C.N).keys()].map(j=>C.off+j);const tot=new Array(D.daily.n).fill(0);keys.forEach(k=>days.forEach(i=>tot[i]+=G[k][i]));
-  const cell=(v,avg)=>{const r=avg?v/avg:1;const bg=r>=1?`rgba(59,130,246,${Math.min(.55,(r-1)*.9+.08)})`:`rgba(245,222,170,${Math.min(.85,(1-r)*1.2+.1)})`;return `<td class="num" style="background:${bg};text-align:center">${fmt(v)}</td>`};
-  const hd=days.map(i=>{const d=dOf(i),t=dType(i);return `<th style="text-align:center;${t!=='d'?'background:#DBEAFE;color:#1E3A8A':''}">${d.getDate()}<br><small>${WDE[d.getDay()]}</small></th>`}).join('');
+  const cell=(v,avg)=>{const r=avg?v/avg:1;const al=r>=1?Math.min(.55,(r-1)*.9+.08):Math.min(.85,(1-r)*1.2+.1);const bg=r>=1?`rgba(59,130,246,${al})`:`rgba(245,222,170,${al})`;return `<td class="num" style="background:${bg};text-align:center${al>.3?';color:#0F172A':''}">${fmt(v)}</td>`};
+  const hd=days.map(i=>{const d=dOf(i),t=dType(i);return `<th style="text-align:center;${t!=='d'?'background:var(--hw);color:var(--hwt)':''}">${d.getDate()}<br><small>${WDE[d.getDay()]}</small></th>`}).join('');
   window.__hmx={keys,G,days,nf,lv};
   return `<section class="card"><div class="th"><div><h2>Heat Map · Daily Sales · ${esc(gName())}</h2><div class="note">หน่วยเครื่อง · สีเทียบค่าเฉลี่ยของแถวตัวเอง: น้ำเงิน = สูงกว่า · ส้ม = ต่ำกว่า · หัวสีฟ้า = เสาร์–อาทิตย์/วันหยุด</div></div>
   <div style="display:flex;gap:8px"><div class="seg">${[['area','Area'],['shop','Shop']].map(([k,l])=>`<button data-hm="${k}" class="${lv===k?'on':''}">${l}</button>`).join('')}</div><button class="btn blue" id="dxls">คัดลอกไป Excel</button></div></div>
@@ -548,7 +548,7 @@ function wowTable(C,W,tmAll){
   const calc=(v,tm)=>W.map((w,j)=>{let t=0;for(let i=w.s;i<=w.e;i++)t+=tPerDay(C,tm,i);const a=v?sumR(v,w.s,w.e):0;const pv=v&&j>0?sumR(v,W[j-1].s,W[j-1].s+(w.e-w.s)):NaN;return{a,t,r:t?a/t:NaN,wow:j>0&&pv?a/pv-1:NaN}});
   const L=keys.map(k=>({k,c:calc(G[k],TG[k]||{})}));const last=W.length-1;L.sort((a,b)=>(isFinite(b.c[last].r)?b.c[last].r:-1)-(isFinite(a.c[last].r)?a.c[last].r:-1));
   const tot=calc(dAgg(C,()=>1)[1],tmAll);
-  const wh=W.map(w=>`<th colspan="4" style="text-align:center;${w.wtd?'background:#BFDBFE':'background:var(--hq)'}">W${w.n} (${dOf(w.s).getDate()}/${dOf(w.s).getMonth()+1}–${dOf(w.e).getDate()}/${dOf(w.e).getMonth()+1})${w.wtd?' · WTD':''}</th>`).join('');
+  const wh=W.map(w=>`<th colspan="4" style="text-align:center;${w.wtd?'background:var(--hw);color:var(--hwt)':'background:var(--hq)'}">W${w.n} (${dOf(w.s).getDate()}/${dOf(w.s).getMonth()+1}–${dOf(w.e).getDate()}/${dOf(w.e).getMonth()+1})${w.wtd?' · WTD':''}</th>`).join('');
   const sh=W.map(()=>'<th>ACTUAL</th><th>TARGET</th><th>%ACH</th><th>%WOW</th>').join('');
   const cells=c=>c.map(x=>`<td class="num sl">${fmt(x.a)}</td><td class="num">${fmt(x.t)}</td><td class="num">${achDot(x.r)}</td>${chgCell(x.wow)}`).join('');
   const nm=k=>lv==='brand'?`<button class="cpill" data-pb="${esc(k)}">${esc(k)} ›</button>`:esc(nf(k));
@@ -572,7 +572,7 @@ function momTable(C){
   const L1=C.lbl.toUpperCase(),L0=C.plbl.toUpperCase();
   return `<section class="card"><div class="th"><div><h2>MoM Table · ${esc(gName())} <span class="ybadge">MTD 1–${n}</span></h2><div class="note">${L1} / ${L0} = วันที่ 1–${n} (MTD เทียบช่วงวันเดียวกัน) · คอลัมน์ = รวม + Top 8 Brand ตามยอด MTD · New = เดือนก่อนไม่มียอด</div></div>
   <div class="seg">${[['area','Area'],['shop','Shop']].map(([k,l])=>`<button data-ml="${k}" class="${lv===k?'on':''}">${l}</button>`).join('')}</div></div>
-  <div class="tw" style="max-height:680px"><table class="two"><thead><tr><th class="stk" rowspan="2" style="vertical-align:bottom">${lv==='area'?'AREA':'SHOP'}</th>${cols.map(b=>`<th colspan="3" style="text-align:center;background:${b?'var(--hq)':'#BFDBFE'}">${b?`<button class="cpill" data-pb="${esc(b)}">${esc(b)} ›</button>`:esc(gName())}</th>`).join('')}</tr>
+  <div class="tw" style="max-height:680px"><table class="two"><thead><tr><th class="stk" rowspan="2" style="vertical-align:bottom">${lv==='area'?'AREA':'SHOP'}</th>${cols.map(b=>`<th colspan="3" style="text-align:center;background:${b?'var(--hq)':'var(--hw)'};${b?'':'color:var(--hwt)'}">${b?`<button class="cpill" data-pb="${esc(b)}">${esc(b)} ›</button>`:esc(gName())}</th>`).join('')}</tr>
   <tr>${cols.map(()=>`<th>${L1}<br>MTD</th><th>${L0}<br>MTD</th><th>%MOM</th>`).join('')}</tr></thead><tbody>${body}</tbody>
   <tfoot><tr><td class="stk">TOTAL</td>${cellsOf(merge(Object.values(cube)))}</tr></tfoot></table></div></section>`}
 
