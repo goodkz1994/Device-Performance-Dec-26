@@ -67,12 +67,16 @@ out_sh = collections.Counter()
 for l in lines:
     a = l.split('|')
     if a[0] == 'S':
-        if a[1] not in sidx: out_sh['sale'] += int(a[3]); continue
-        r = R[(a[1], kidx(a[2]))]; v = [float(x) for x in a[3:9]]
-        r[4] += v[0]; r[5] += v[1]; r[6] += v[2]; r[7] += v[3]; r[10] += v[4]; r[11] += v[5]
+        for e in a[2].split(','):
+            k, *v = e.split('~'); v = [float(x) for x in v]
+            if a[1] not in sidx: out_sh['sale'] += v[0]; continue
+            r = R[(a[1], kidx(k))]
+            r[4] += v[0]; r[5] += v[1]; r[6] += v[2]; r[7] += v[3]; r[10] += v[4]; r[11] += v[5]
     elif a[0] == 'K':
-        if a[1] not in sidx: out_sh['stock'] += int(a[3]); continue
-        r = R[(a[1], kidx(a[2]))]; r[12] += float(a[3]); r[13] += float(a[4])
+        for e in a[2].split(','):
+            k, q, sv = e.split('~')
+            if a[1] not in sidx: out_sh['stock'] += float(q); continue
+            r = R[(a[1], kidx(k))]; r[12] += float(q); r[13] += float(sv)
     elif a[0] == 'D':
         v = [int(x) if x else 0 for x in a[3].split('.')] if len(a) > 3 else []
         daily[(a[1], a[2])] = v + [0] * (asd.day - len(v))

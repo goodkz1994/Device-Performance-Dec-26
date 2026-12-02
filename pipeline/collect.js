@@ -6,9 +6,9 @@
      __dv.chunk(0) ... chunk(n-1) // each returns ['#P<i>', lines..., '#END', padding...]  (padding makes the tool persist the output to a file)
    Output lines (joined by ';' inside strings):
      M|asof|lastbill|monthStart
-     S|shop|key|aq|an|dq|dn|lq|ln     key = prodmap index, or c<code> for products not in prodmap
+     S|shop|key~aq~an~dq~dn~lq~ln,...   key = prodmap index, or c<code> for products not in prodmap
      D|shop|brand|q1.q2....          daily qty for days 1..today of the month
-     K|shop|key|sq|sv                stock (net balance) excluding DEMO
+     K|shop|key~sq~sv,...            stock (net balance) excluding DEMO, shops 801xxxxx
      U|code|description              products not in prodmap (sales or stock)
 */
 window.__dv=(function(){
@@ -51,12 +51,14 @@ window.__dv=(function(){
     const su=new URL(base);for(const k of [...su.searchParams.keys()])su.searchParams.delete(k);
     for(const [k,v] of Object.entries({report:'stock_balance_summary_by_product_report',category:'All',product:'All',shop:'All',shop_name:'',price:'>=0',qty:'>0',user:base.searchParams.get('user')||'',csv:'1'}))su.searchParams.set(k,v);
     const st=(await (await fetch(su.toString(),{credentials:'include'})).text()).split(/\r?\n/);const K={};
-    for(const l of st){if(!l.startsWith('"8'))continue;const f=l.slice(1,-1).split('","');if(f.length<10)continue;const d=f[3];if(!isDev(d))continue;const q=+f[9];if(!(q>0))continue;
+    for(const l of st){if(!l.startsWith('"801'))continue;const f=l.slice(1,-1).split('","');if(f.length<10)continue;const d=f[3];if(!isDev(d))continue;const q=+f[9];if(!(q>0))continue;
       if(/\bDEMO\b/i.test(d))continue;const k=keyOf(f[2],d);if(k===-1)continue;const kk=f[0]+'|'+k;const a=K[kk]||(K[kk]=[0,0]);a[0]+=q;a[1]+=q*(+f[5]||0)}
     const lines=['M|'+ymd(today)+'|'+last+'|'+ymd(ms)];
-    for(const [k,a] of Object.entries(S))lines.push('S|'+k+'|'+a.map(Math.round).join('|'));
+    const grp=(obj,tag)=>{const by={};for(const [k,a] of Object.entries(obj)){const [sh,kk]=k.split('|');(by[sh]=by[sh]||[]).push(kk+'~'+a.map(Math.round).join('~'))}
+      for(const [sh,arr] of Object.entries(by))for(let i=0;i<arr.length;i+=25)lines.push(tag+'|'+sh+'|'+arr.slice(i,i+25).join(','))};
+    grp(S,'S');
     for(const [k,a] of Object.entries(Dc))lines.push('D|'+k+'|'+a.map(v=>v||'').join('.').replace(/\.+$/,''));
-    for(const [k,a] of Object.entries(K))lines.push('K|'+k+'|'+a.map(Math.round).join('|'));
+    grp(K,'K');
     for(const [c,d] of Object.entries(U))lines.push('U|'+c+'|'+d.replace(/[;|"]/g,' '));
     // pack: strings <= 800 chars, chunks <= 40000 chars
     const strs=[];let cur='';for(const l of lines){if(cur&&cur.length+l.length+1>800){strs.push(cur);cur=''}cur+=(cur?';':'')+l}if(cur)strs.push(cur);
