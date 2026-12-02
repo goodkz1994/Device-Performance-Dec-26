@@ -504,25 +504,63 @@ function momTable(C){
   <tfoot><tr><td class="stk">TOTAL</td>${cellsOf(merge(Object.values(cube)))}</tr></tfoot></table></div></section>`}
 
 /* ---------- LINE summary ---------- */
-function showLine(){const rs=filtered();const q=met(tot(rs),'q'),a=met(tot(rs),'a');
-  const A=Object.entries(group(rs,r=>r.s.area)).map(([k,o])=>[ar(k),met(o,'q')]).filter(x=>isFinite(x[1].rr)).sort((x,y)=>y[1].rr-x[1].rr);
-  const B=Object.entries(group(rs,r=>r.md.brand)).map(([k,o])=>[k,met(o,'q')]).filter(x=>isFinite(x[1].rr)).sort((x,y)=>y[1].rr-x[1].rr);
-  const p=v=>pct(v,0),ic=v=>v>=1?'🟢':v>=.8?'🟡':'🔴';
-  const t=`📱 Device Performance ${D.month} (Day ${D.day}/${D.days})${D.mock?' [Actual จำลอง]':''}
-ขอบเขต: ${gName()}${S.f.area?' · '+S.f.area:''}${S.f.brand?' · '+S.f.brand:''}
+const UPC1=new Set(['UPC - Central Northeast','UPC - Lower North','UPC - Lower Northeast','UPC - Upper North','UPC - Upper Northeast']);
+const regionOf=s=>s.zone==='BMA'?'BMA':UPC1.has(s.area)?'UPC I':'UPC II';
+function mdlName(n){let x=n.replace(/\s*\(รุ่นอื่นนอกเป้า\)$/,'').replace(/\s+(\d+\/)?\d+(GB|TB)$/i,'').replace(/\s+(WI-FI\+CELLULAR|WIFI\+CELLULAR|WI-FI|WIFI|5G|4G|LTE)$/i,'');
+  if(/รุ่นอื่นนอกเป้า/.test(n))return 'Other (นอกเป้า)';
+  return x.replace(/^IPHONE/,'iPhone').replace(/^IPAD/,'iPad').replace(/PROMAX/g,'Pro Max').replace(/\bPRO\b/g,'Pro').replace(/\bAIR\b/g,'Air').replace(/\bMINI\b/g,'mini')}
+function showLine(){
+  const rs=filtered();const day=D.day,dim=D.days,w=day<=8?0:day<=15?1:day<=22?2:3,len=[8,7,7,dim-22][w];
+  const tD=r=>r.tq*PHA(r.md.brand)[w]/len;
+  const agg=kf=>{const o={};for(const r of rs){const k=kf(r);const a=o[k]||(o[k]={t:0,a:0});a.t+=tD(r);a.a+=r.dq}return o};
+  const T=agg(()=>1)[1]||{t:0,a:0};const hm=(D.lastbill||'21:00').split(':').map(Number),pace=Math.min(1,Math.max(.05,(hm[0]+hm[1]/60-10)/11));
+  const p1=v=>isFinite(v)?(v*100).toFixed(1)+'%':'-',sg=v=>isFinite(v)?(v>=0?'+':'')+(v*100).toFixed(1)+'%':'-',r0=v=>Math.round(v);
+  const lw=rs.reduce((s,r)=>s+r.lq,0);
+  // WTD from daily cube (same filters)
+  const F=S.f;const sOk=s=>(!F.zone||s.zone===F.zone)&&(!F.area||s.area===F.area)&&(!F.type||s.type===F.type)&&(!F.size||s.size===F.size)&&(!F.loc||s.loc===F.loc)&&(!F.shop||s.code===F.shop);
+  const n=D.daily.n,ti=n-1,wd=(dOf(ti).getDay()+6)%7;let wt=0,pw=0;
+  for(const r of D.daily.rows){const s=SH[r[0]];if(!sOk(s)||!gOk({brand:r[1],cat:BCAT(r[1])})||(F.brand&&r[1]!==F.brand))continue;for(let i=ti-wd;i<=ti;i++){wt+=r[2][i]||0;pw+=r[2][i-7]||0}}
+  const dt=new Date(D.asof+'T00:00:00');const dl=dt.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}).replace(',','');
+  const scope=gName()==='ALL DEVICE'?'Device':gName().replace(/^IPHONE$/,'iPhone').replace(/^IPAD$/,'iPad');
+  // split
+  let split='';
+  if(S.grp==='APPLE IPHONE'||S.grp==='b:IPHONE'||F.brand==='IPHONE'){let nw=0,od=0;for(const r of rs){if(/^IPHONE (18|DUO)/.test(r.md.name))nw+=r.dq;else od+=r.dq}split=` (iPhone 18 ${fmt(nw)} · N- ${fmt(od)})`}
+  else if(S.grp==='ALL'&&!F.brand){const c=agg(r=>r.md.cat);split=` (iPhone ${fmt((c['APPLE IPHONE']||{a:0}).a)} · iPad ${fmt((c['APPLE IPAD']||{a:0}).a)} · Inter ${fmt((c['INTER BRAND']||{a:0}).a)})`}
+  const line=(k,o)=>`${k}: ${fmt(o.a)} / ${fmt(o.t)} = ${p1(o.a/o.t)}`;
+  const RG=agg(r=>regionOf(r.s));const reg=Object.entries(RG).sort((a,b)=>b[1].t-a[1].t).map(([k,o])=>line(k,o)).join('\n');
+  const AR=Object.entries(agg(r=>r.s.area)).filter(([,o])=>o.t>0).map(([k,o])=>[k,o,o.a/o.t]).sort((a,b)=>b[2]-a[2]);const nA=AR.length;
+  const tb=(x,i)=>`${i}. ${x[0]} ${fmt(x[1].a)}/${fmt(x[1].t)} = ${p1(x[2])}`;
+  const top=AR.slice(0,3).map((x,i)=>tb(x,i+1)).join('\n'),bot=AR.slice(-3).reverse().map((x,i)=>tb(x,nA-i)).join('\n');
+  const oneBrand=S.grp.startsWith('b:')||S.grp==='APPLE IPHONE'||S.grp==='APPLE IPAD'||F.brand;
+  let byT,by;
+  const isIph=S.grp==='APPLE IPHONE'||S.grp==='b:IPHONE'||F.brand==='IPHONE';
+  if(oneBrand&&isIph){const fam=r=>{const n=mdlName(r.md.name);return /^iPhone (18|17|DUO|Air)/.test(n)?n:'Other N-'};const M=agg(fam);byT='📦 By Model (Actual / Target)';
+    const rk=k=>{if(k==='Other N-')return 999;const g=/DUO/.test(k)?18:+((k.match(/iPhone (\d+)/)||[])[1]||16.5);const v=/Pro Max/.test(k)?0:/Pro/.test(k)?1:/DUO/.test(k)?2:/Air/.test(k)?4:3;return (30-g)*10+v};
+    by=Object.entries(M).sort((a,b)=>rk(a[0])-rk(b[0])).map(([k,o])=>o.t>0.05?line(k,o):`${k}: ${fmt(o.a)} / 0`).join('\n')}
+  else if(oneBrand){const M=agg(r=>mdlName(r.md.name));byT='📦 By Model (Actual / Target)';
+    by=Object.entries(M).filter(([,o])=>o.t>0.05||o.a>0).sort((a,b)=>(a[0].startsWith('Other')?1:0)-(b[0].startsWith('Other')?1:0)||b[1].t-a[1].t).map(([k,o])=>o.t>0.05?line(k,o):`${k}: ${fmt(o.a)} / 0`).join('\n')}
+  else{const M=agg(r=>r.md.brand);byT='🏷️ By Brand (Actual / Target)';by=Object.entries(M).filter(([k,o])=>o.t>0.05||o.a>0).sort((a,b)=>b[1].t-a[1].t).map(([k,o])=>o.t>0.05?line(k,o):`${k}: ${fmt(o.a)} / 0`).join('\n')}
+  const flt=[S.f.zone,S.f.area,S.f.type,S.f.shop&&sn(SH.find(s=>s.code===S.f.shop).name)].filter(Boolean).join(' · ');
+  const t=`📱 ${scope} ${dt.toLocaleDateString('en-GB',{month:'short'})} Week ${w+1} — ${dl}${flt?'\n📌 '+flt:''}
+Data as of ${D.lastbill||'-'}
 
-✅ Qty: ${fmt(q.act)} / ${fmt(q.tgt)} เครื่อง · %ACH ${pct(q.ach)} · %RR ${p(q.rr)} ${ic(q.rr)}
-💰 Net: ฿${km(a.act)} / ฿${km(a.tgt)} · %ACH ${pct(a.ach)} · %RR ${p(a.rr)} ${ic(a.rr)}
-📈 Run rate ปิดเดือน: ${fmt(q.rrv)} เครื่อง · ฿${km(a.rrv)}
+🎯 Target ${fmt(T.t)} · Actual ${fmt(T.a)}${split}
+%ACH Day ${p1(T.a/T.t)} · %ACH Pace ${p1(T.a/(T.t*pace))}
+Remaining ${r0(T.a-T.t)>0?'+':''}${fmt(T.a-T.t)}
+%WTD ${sg(pw?wt/pw-1:NaN)} · %vs LW ${sg(lw?T.a/lw-1:NaN)} (same time)
 
-🏆 Area นำ (%RR Qty)
-${A.slice(0,3).map(([k,m],i)=>`${i+1}. ${k} ${p(m.rr)}`).join('\n')}
-⚠️ Area ต้องเร่ง
-${A.slice(-3).reverse().map(([k,m])=>`• ${k} ${p(m.rr)}`).join('\n')}
+📍 Region
+${reg}
 
-🏷️ Brand (%RR Qty)
-${B.map(([k,m])=>`${ic(m.rr)} ${k} ${fmt(m.act)}/${fmt(m.tgt)} (${p(m.rr)})`).join('\n')}`;
-  $('#mbox').innerHTML=`<h3>สรุปสำหรับ LINE</h3><p class="note">ตามตัวกรองปัจจุบัน · แก้ไขข้อความได้ก่อนคัดลอก</p><textarea id="ltxt">${esc(t)}</textarea><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px"><button class="btn" data-close>ปิด</button><button class="btn blue" id="lcopy">คัดลอก</button></div>`;
+▲ TOP 3
+${top}
+
+▼ BOTTOM 3
+${bot}
+
+${byT}
+${by}`;
+  $('#mbox').innerHTML=`<h3>สรุปสำหรับ LINE</h3><p class="note">ยอดวันนี้เทียบ Target/วัน (8779) · ตามปุ่มแบรนด์และตัวกรองปัจจุบัน · %ACH Pace = เทียบเป้าตามเวลาที่ผ่านไป (10:00–21:00) · แก้ไขข้อความได้ก่อนคัดลอก</p><textarea id="ltxt">${esc(t)}</textarea><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px"><button class="btn" data-close>ปิด</button><button class="btn blue" id="lcopy">คัดลอก</button></div>`;
   $('#modal').classList.add('on');$('#lcopy').onclick=()=>navigator.clipboard.writeText($('#ltxt').value).then(()=>toast('คัดลอกแล้ว'),()=>toast('คัดลอกไม่สำเร็จ — เลือกข้อความแล้วกด Ctrl+C'))}
 }
 </script>

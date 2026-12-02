@@ -63,4 +63,10 @@ def match(desc):
         if not c and b=='HUAWEI' and not sto: c=[x for x in SMP if x[1]==b and norm(b,x[2])==m]
         if len(c)>1 and ram: c=[x for x in c if x[5]==ram] or c
         if len(c)>1: c=[x for x in c if x[3]==net] or c
+    if not c:  # same model family, other storage (e.g. 1TB) -> nearest target row of that family
+        fam=[x for x in SMP if x[1]==b and norm(b,x[2])==m and (b!='IPAD' or x[3]==('CELL' if net=='CELL' else 'WIFI'))]
+        if fam:
+            def sz(v):
+                v=v or '0';return int(v[:-2])*1024 if v.endswith('TB') else int(v)
+            fam.sort(key=lambda x:sz(x[4]));c=[fam[-1]]
     return c[0][0] if c else None
