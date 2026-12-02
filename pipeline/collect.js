@@ -6,7 +6,7 @@
      __dv.chunk(0) ... chunk(n-1) // each returns ['#P<i>', lines..., '#END', padding...]  (padding makes the tool persist the output to a file)
    Output lines (joined by ';' inside strings):
      M|asof|lastbill|monthStart
-     S|shop|key~aq~an~dq~dn~lq~ln,...   key = prodmap index, or c<code> for products not in prodmap
+     S|shop|key~aq~an~dq~dn~lq~ln~l4q~l4n,...  (l4 = last 28 days incl. today)   key = prodmap index, or c<code> for products not in prodmap
      D|shop|brand|q1.q2....          daily qty for days 1..today of the month
      K|shop|key~sq~sv,...            stock (net balance) excluding DEMO, shops 801xxxxx
      U|code|description              products not in prodmap (sales or stock)
@@ -32,8 +32,8 @@ window.__dv=(function(){
     const meta=await (await fetch(PAGES+'prodmap.json?'+Date.now())).json();
     const MAP=meta.map,KEYS=meta.keys;
     const today=asofStr?new Date(asofStr+'T00:00:00'):new Date(new Date().getFullYear(),new Date().getMonth(),new Date().getDate());
-    const ms=new Date(today.getFullYear(),today.getMonth(),1);const lw=new Date(today);lw.setDate(lw.getDate()-7);
-    const from=lw<ms?lw:ms;const nd=today.getDate();
+    const ms=new Date(today.getFullYear(),today.getMonth(),1);const lw=new Date(today);lw.setDate(lw.getDate()-7);const l4=new Date(today);l4.setDate(l4.getDate()-27);
+    const from=l4<ms?l4:ms;const nd=today.getDate();
     const base=templateUrl();
     const u=new URL(base);u.searchParams.set('report','daily_sales');u.searchParams.set('company','1003');u.searchParams.set('date_from',ddmmyyyy(from));u.searchParams.set('date_to',ddmmyyyy(today));u.searchParams.set('csv','1');
     const R=parse(await (await fetch(u.toString(),{credentials:'include'})).text());const H=R.shift();const ix=n=>H.indexOf(n);
@@ -41,12 +41,13 @@ window.__dv=(function(){
     const keyOf=(code,d)=>{const k=MAP[code.slice(4)];if(k===undefined){U[code]=d;return 'c'+code}return k};
     for(const x of R){if(x.length<H.length)continue;const d=x[ix('DESCRIPTION')];if(!isDev(d))continue;const b=billParse(x[ix('BILL_DATE')]);if(!b)continue;
       const sg=x[ix('ORDER_STATUS')]==='CreditNote'?-1:1;const q=sg*(+x[ix('QTY')]),v=sg*(+x[ix('NET_AMOUNT')]);const shop=x[ix('SHOP_CODE')];const code=x[ix('PRODUCT_CODE')];
-      const isM=b.d>=ms&&b.d<=today,isT=ymd(b.d)===ymd(today),isL=ymd(b.d)===ymd(lw);
-      if(!isM&&!isL)continue;const k=keyOf(code,d);if(k===-1&&!isM)continue;
-      if(isL){LWB.push([shop,k,q,v,b.hm]);continue}
-      n++;const sk=shop+'|'+k;const a=S[sk]||(S[sk]=[0,0,0,0,0,0]);a[0]+=q;a[1]+=v;if(isT){a[2]+=q;a[3]+=v;if(b.hm>last)last=b.hm}
+      const isM=b.d>=ms&&b.d<=today,isT=ymd(b.d)===ymd(today),isL=ymd(b.d)===ymd(lw),is4=b.d>=l4&&b.d<=today;
+      if(!isM&&!isL&&!is4)continue;const k=keyOf(code,d);
+      const sk=shop+'|'+k;const a=S[sk]||(S[sk]=[0,0,0,0,0,0,0,0]);if(is4){a[6]+=q;a[7]+=v}
+      if(isL)LWB.push([shop,k,q,v,b.hm]);
+      if(!isM)continue;n++;a[0]+=q;a[1]+=v;if(isT){a[2]+=q;a[3]+=v;if(b.hm>last)last=b.hm}
       const dk=shop+'|'+brand(d);const c=Dc[dk]||(Dc[dk]=new Array(nd).fill(0));c[b.d.getDate()-1]+=q}
-    for(const [shop,k,q,v,hm] of LWB){if(hm>last)continue;const sk=shop+'|'+k;const a=S[sk]||(S[sk]=[0,0,0,0,0,0]);a[4]+=q;a[5]+=v}
+    for(const [shop,k,q,v,hm] of LWB){if(hm>last)continue;const sk=shop+'|'+k;const a=S[sk]||(S[sk]=[0,0,0,0,0,0,0,0]);a[4]+=q;a[5]+=v}
     // stock
     const su=new URL(base);for(const k of [...su.searchParams.keys()])su.searchParams.delete(k);
     for(const [k,v] of Object.entries({report:'stock_balance_summary_by_product_report',category:'All',product:'All',shop:'All',shop_name:'',price:'>=0',qty:'>0',user:base.searchParams.get('user')||'',csv:'1'}))su.searchParams.set(k,v);
