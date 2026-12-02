@@ -93,7 +93,7 @@ for k in keys:
     if k in sm: models.append([k, sm[k][0], sm[k][1]])
     else:
         b = k.split(' (')[0]; models.append([k, b, {'IPHONE': 'APPLE IPHONE', 'IPAD': 'APPLE IPAD'}.get(b, 'INTER BRAND')])
-rows = [[sidx[s], k, round(a[0], 2), round(a[1]), int(a[2]), int(a[3]), *[int(round(x)) for x in a[4:]]] for (s, k), a in R.items() if s in sidx]
+rows = [[sidx[s], k, round(a[0], 3), round(a[1]), int(a[2]), int(a[3]), *[int(round(x)) for x in a[4:]]] for (s, k), a in R.items() if s in sidx]
 now = datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None) + datetime.timedelta(hours=7)
 days_in_month = (datetime.date(asd.year + asd.month // 12, asd.month % 12 + 1, 1) - datetime.timedelta(days=1)).day
 out = dict(asof=asof, day=asd.day, days=days_in_month, month=asd.strftime('%b %Y'), mock=False, lastbill=lastbill,
