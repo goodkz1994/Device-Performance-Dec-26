@@ -42,7 +42,7 @@ window.__dv=(function(){
     const R=parse(await (await fetch(u.toString(),{credentials:'include'})).text());const H=R.shift();const ix=n=>H.indexOf(n);
     const S={},Dc={},U={},LWB=[];let last='00:00',n=0;
     const keyOf=(code,d)=>{const k=MAP[code.slice(4)];if(k===undefined){U[code]=d;return 'c'+code}return k};
-    for(const x of R){if(x.length<H.length)continue;const d=x[ix('DESCRIPTION')];if(!isDev(d)||/\bDEMO\b/i.test(d))continue;const b=billParse(x[ix('BILL_DATE')]);if(!b)continue;
+    for(const x of R){if(x.length<H.length)continue;const d=x[ix('DESCRIPTION')];if(!isDev(d)||/\b(DEMO|DM)\b/i.test(d))continue;const b=billParse(x[ix('BILL_DATE')]);if(!b)continue;
       const sg=x[ix('ORDER_STATUS')]==='CreditNote'?-1:1;const q=sg*(+x[ix('QTY')]),v=sg*(+x[ix('NET_AMOUNT')]);const shop=x[ix('SHOP_CODE')];const code=x[ix('PRODUCT_CODE')];
       const isM=b.d>=ms&&b.d<=today,isT=ymd(b.d)===ymd(today),isL=ymd(b.d)===ymd(lw),is4=b.d>=l4&&b.d<=today;
       if(!isM&&!isL&&!is4)continue;const k=keyOf(code,d);
@@ -57,7 +57,7 @@ window.__dv=(function(){
     for(const [k,v] of Object.entries({report:'stock_balance_summary_by_product_report',category:'All',product:'All',shop:'All',shop_name:'',price:'>=0',qty:'>0',user:base.searchParams.get('user')||'',csv:'1'}))su.searchParams.set(k,v);
     const st=(await (await fetch(su.toString(),{credentials:'include'})).text()).split(/\r?\n/);const K={};
     for(const l of st){if(!l.startsWith('"801'))continue;const f=l.slice(1,-1).split('","');if(f.length<10)continue;const d=f[3];if(!isDev(d))continue;const q=+f[9];if(!(q>0))continue;
-      if(/\bDEMO\b/i.test(d))continue;const k=keyOf(f[2],d);if(k===-1)continue;{const xa=xk(f[2],f[0]);if(xa){XP[f[2]]=d;xa[0]+=q;xa[1]+=q*(+f[5]||0);xa[5]+=1}}const kk=f[0]+'|'+k;const a=K[kk]||(K[kk]=[0,0]);a[0]+=q;a[1]+=q*(+f[5]||0)}
+      if(/\b(DEMO|DM)\b/i.test(d))continue;const k=keyOf(f[2],d);if(k===-1)continue;{const xa=xk(f[2],f[0]);if(xa){XP[f[2]]=d;xa[0]+=q;xa[1]+=q*(+f[5]||0);xa[5]+=1}}const kk=f[0]+'|'+k;const a=K[kk]||(K[kk]=[0,0]);a[0]+=q;a[1]+=q*(+f[5]||0)}
     const lines=['M|'+ymd(today)+'|'+last+'|'+ymd(ms)];
     const grp=(obj,tag)=>{const by={};for(const [k,a] of Object.entries(obj)){const [sh,kk]=k.split('|');(by[sh]=by[sh]||[]).push(kk+'~'+a.map(Math.round).join('~'))}
       for(const [sh,arr] of Object.entries(by))for(let i=0;i<arr.length;i+=25)lines.push(tag+'|'+sh+'|'+arr.slice(i,i+25).join(','))};

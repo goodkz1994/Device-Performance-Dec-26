@@ -50,7 +50,7 @@ def other_key(desc):
 
 newmap = {}
 for code, desc in U.items():
-    if re.search(r'\bDEMO\b', desc.upper()): newmap[code[4:]] = -1; continue
+    if re.search(r'\b(DEMO|DM)\b', desc.upper()): newmap[code[4:]] = -1; continue
     s = mapper.match(desc)
     newmap[code[4:]] = keys.index(s) if s else other_key(desc)
 pmap.update(newmap)
