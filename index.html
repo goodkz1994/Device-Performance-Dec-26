@@ -384,17 +384,18 @@ function matRows(){
     const o={code,desc,mi:ki,sm:md.name,b:md.brand,sq:0,sv:0,q:0,a:0,l4q:0,sh:0};for(const [ai,sq,sv,aq,an,l4,ns] of arr){if(!aOk(ai))continue;o.sq+=sq;o.sv+=sv;o.q+=aq;o.a+=an;o.l4q+=l4;o.sh+=ns}
     if(!o.sq&&!o.q&&!o.l4q)continue;o.avg4=o.l4q/28;o.cov=o.avg4>0?o.sq/o.avg4:Infinity;o.st=o.q+o.sq>0?o.q/(o.q+o.sq):NaN;out.push(o)}
   return out}
-function matTable(list,{n=S.skN,showSm=true}={}){const cov=v=>isFinite(v)?fmt(v):'∞';
-  return `<table><thead><tr><th class="stk" style="text-align:left">MAT CODE</th><th style="text-align:left">DESCRIPTION</th>${showSm?'<th style="text-align:left">SUB MODEL</th>':''}<th>STOCK</th><th>STOCK (฿)</th><th>สาขามีของ</th><th>SOLD MTD</th><th>NET MTD (฿)</th><th>SOLD 4 WK</th><th>COVER (วัน)</th><th>SELL-THROUGH</th><th style="text-align:left">สถานะ</th></tr></thead>
+function matTable(list,{n=S.skN,showSm=true,sortable=false}={}){const cov=v=>isFinite(v)?fmt(v):'∞';
+  const C=[['code','MAT CODE',1],['desc','DESCRIPTION',1],...(showSm?[['sm','SUB MODEL',1]]:[]),['sq','STOCK'],['sv','STOCK (฿)'],['sh','สาขามีของ'],['q','SOLD MTD'],['a','NET MTD (฿)'],['l4q','SOLD 4 WK'],['cov','COVER (วัน)'],['st','SELL-THROUGH'],['stat','สถานะ',1]];
+  return `<table><thead><tr>${C.map(([k,l,al],i)=>sortable?`<th data-mtk="${k}" class="${i?'':'stk'}" style="cursor:pointer;${al?'text-align:left':''}" title="คลิกเพื่อเรียง">${l}${(S.mCol||'sq')===k?((S.mDir||-1)<0?' ▼':' ▲'):''}</th>`:`<th class="${i?'':'stk'}" style="${al?'text-align:left':''}">${l}</th>`).join('')}</tr></thead>
   <tbody>${list.slice(0,n).map(x=>{const[t,c]=stStat(x.sq,x.q,x.avg4);return `<tr><td class="stk tl num">${esc(x.code)}</td><td class="tl" style="max-width:360px;overflow:hidden;text-overflow:ellipsis" title="${esc(x.desc)}">${esc(x.desc)}</td>${showSm?`<td class="tl">${esc(x.sm)}</td>`:''}<td class="num"><b>${fmt(x.sq)}</b></td><td class="num">${fmt(x.sv)}</td><td class="num">${fmt(x.sh)}</td><td class="num"><b>${fmt(x.q)}</b></td><td class="num">${fmt(x.a)}</td><td class="num">${fmt(x.l4q)}</td><td class="num">${cov(x.cov)}</td><td class="num">${pct(x.st)}</td><td><span class="chip ${c}">${t}</span></td></tr>`}).join('')||'<tr><td colspan="12" class="empty">ไม่มีรายการ</td></tr>'}</tbody></table>`}
 function matSection(){
   const lim=S.f.type||S.f.size||S.f.loc||S.f.shop;let L=matRows();if(!L)return '<section class="card empty">ข้อมูลระดับ MAT Code จะมาพร้อมการอัปเดตข้อมูลรอบถัดไป</section>';
   const q=S.skQ.trim().toLowerCase();if(q)L=L.filter(x=>(x.code+' '+x.desc+' '+x.sm+' '+x.b).toLowerCase().includes(q));if(S.skDeadOnly)L=L.filter(x=>x.l4q<=0&&x.sq>0);
-  const k=S.skSort==='d'?'desc':S.skSort==='b'?'b':S.skSort,d=S.skDir;L.sort((x,y)=>{const a=x[k]??x.sv,b=y[k]??y.sv;if(typeof a==='string')return d*a.localeCompare(b);return d*((isFinite(a)?a:1e15)-(isFinite(b)?b:1e15))});
+  const k=S.mSort||'sq',d=S.mDir||-1;L.sort((x,y)=>{const a=x[k]??x.sv,b=y[k]??y.sv;if(typeof a==='string')return d*a.localeCompare(b);return d*((isFinite(a)?a:1e15)-(isFinite(b)?b:1e15))});
   window.__mat=L;
   return `<section class="card"><div class="th"><div><h2>Stock vs Sale Out by MAT Code</h2><div class="note">${fmt(L.length)} MAT · ระดับรหัสสินค้า (สี / ความจุ) · ตามปุ่มแบรนด์และตัวกรอง Zone / Area${lim?' · <b style="color:var(--r)">ตัวกรอง Type / Size / Location / Shop ใช้กับตารางนี้ไม่ได้ (ข้อมูล MAT เก็บระดับ Area)</b>':''} · Cover = Stock ÷ ขายเฉลี่ยต่อวัน 4 สัปดาห์ · ไม่รวมเครื่อง DEMO</div></div>
   <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><div class="seg">${[['sm','Sub Model'],['mat','MAT Code']].map(([kk,l])=>`<button data-skl="${kk}" class="${(S.skLv||'sm')===kk?'on':''}">${l}</button>`).join('')}</div><input id="skq" type="search" placeholder="ค้นหา MAT / Description" value="${esc(S.skQ)}" style="width:240px;font-size:16px"><button class="btn${S.skDeadOnly?' blue':''}" id="skdead">${S.skDeadOnly?'✓ เฉพาะไม่มียอด 4W':'ดูเฉพาะไม่มียอด 4W'}</button><button class="btn blue" id="matx">คัดลอกไป Excel</button></div></div>
-  <div class="tw" style="max-height:620px">${matTable(L)}</div>${L.length>S.skN?`<p style="text-align:center;margin:10px 0 0"><button class="btn" id="skmore">แสดงเพิ่มอีก 200 รายการ</button></p>`:''}</section>`}
+  <div class="tw" style="max-height:620px">${matTable(L,{sortable:true})}</div>${L.length>S.skN?`<p style="text-align:center;margin:10px 0 0"><button class="btn" id="skmore">แสดงเพิ่มอีก 200 รายการ</button></p>`:''}</section>`}
 function vStock(rs){
   S.stLv=S.stLv||'brand';S.stSort=S.stSort||'sa';S.stDir=S.stDir||-1;S.skSort=S.skSort||'sv';S.skDir=S.skDir||-1;S.skQ=S.skQ||'';S.skN=S.skN||100;
   const LV={brand:['BRAND',r=>r.md.brand,b=>b],model:['SUB MODEL',r=>r.md.name,b=>b],area:['AREA',r=>r.s.area,x=>x],type:['TYPE SHOP',r=>r.s.type,x=>x],shop:['SHOP',r=>r.si,c=>sn(SH[c].name)]};
@@ -445,7 +446,8 @@ function stockClick(e){const t=e.target;let b;
   if(b=t.closest('[data-stl]')){S.stLv=b.dataset.stl;S.stSort='sa';S.stDir=-1;render();return true}
   if(b=t.closest('[data-stk]')){const k=b.dataset.stk==='stat'?'cov':b.dataset.stk;S.stDir=S.stSort===k?-S.stDir:(k==='n'?1:-1);S.stSort=k;render();return true}
   if(b=t.closest('[data-skk]')){const k=b.dataset.skk==='stat'?'cov':b.dataset.skk;S.skDir=S.skSort===k?-S.skDir:(['d','b'].includes(k)?1:-1);S.skSort=k;render();return true}
-  if(b=t.closest('[data-skl]')){S.skLv=b.dataset.skl;S.skN=100;S.skSort=S.skLv==='mat'?'sv':'sv';S.skDir=-1;render();return true}
+  if(b=t.closest('[data-mtk]')){const k=b.dataset.mtk==='stat'?'cov':b.dataset.mtk;S.mDir=(S.mCol||'sq')===b.dataset.mtk?-(S.mDir||-1):(['code','desc','sm'].includes(k)?1:-1);S.mSort=k;S.mCol=b.dataset.mtk;render();return true}
+  if(b=t.closest('[data-skl]')){S.skLv=b.dataset.skl;S.skN=100;render();return true}
   if(t.closest('#matx')){const L=window.__mat||[];const p1=v=>isFinite(v)?(v*100).toFixed(1)+'%':'';const T=[['MAT Code','Description','Sub Model','Brand','Stock','Stock Value','Shops with Stock','Sold MTD','Net MTD','Sold 4W','Cover Days','Sell-through','Status'].join('\t'),...L.map(x=>[x.code,x.desc,x.sm,x.b,x.sq,x.sv,x.sh,x.q,x.a,x.l4q,isFinite(x.cov)?Math.round(x.cov):'',p1(x.st),stStat(x.sq,x.q,x.avg4)[0]].join('\t'))];navigator.clipboard.writeText(T.join('\n')).then(()=>toast('คัดลอกแล้ว — วางใน Excel ได้เลย'),()=>toast('คัดลอกไม่สำเร็จ'));return true}
   if(b=t.closest('tr[data-mi]')){skuDrill.mode='all';skuDrill(+b.dataset.mi);return true}
   if(t.closest('#skdead')){S.skDeadOnly=!S.skDeadOnly;S.skN=100;render();return true}
