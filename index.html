@@ -246,6 +246,9 @@ function onOut(e){
   if(S.tab==='stock'&&stockClick(e))return;
   const t=e.target;let b;
   if(b=t.closest('[data-lv]')){S.lv=b.dataset.lv;render()}
+  else if(b=t.closest('[data-wv]')){S.wv=b.dataset.wv;render()}
+  else if(t.closest('#w8x'))w8copy();
+  else if(t.closest('#w8cap'))w8cap();
   else if(b=t.closest('[data-ns]')){S.ns=b.dataset.ns;render()}
   else if(b=t.closest('[data-sk]')){S.sk=b.dataset.sk;render()}
   else if(b=t.closest('[data-hm]')){S.hm=b.dataset.hm;render()}
@@ -326,6 +329,35 @@ function tva(rs){const lv=S.lv,kf=lv==='area'?r=>r.s.area:r=>r.si,nf=lv==='area'
   <div class="tw"><table><thead><tr><th class="stk">#</th><th style="text-align:left">${lv==='area'?'Area':'Shop'}</th>${lv==='shop'?'<th style="text-align:left">Area</th>':''}<th>Target</th><th>เป้าสะสม</th><th>Actual</th><th>%Ach</th><th>Run rate</th><th>%RR</th><th>%MoM</th><th>%WoW</th><th>Stock (เครื่อง)</th></tr></thead>
   <tbody>${L.map((x,i)=>{const t=tier(i+1);return `<tr class="${t}"><td class="stk num"><span class="rk ${t}">${i+1}</span></td><td class="tl">${lv==='area'?`<button class="cpill" data-area="${esc(x.k)}">${esc(x.n)} ›</button>`:esc(x.n)}${t==='top'?` <span class="tag top">TOP ${i+1}</span>`:t==='bot'?' <span class="tag bot">BOTTOM</span>':''}</td>${lv==='shop'?`<td class="tl" style="font-size:12px;color:var(--mut)">${esc(ar(x.sub))}</td>`:''}<td class="num">${v(x.m.tgt)}</td><td class="num">${v(x.m.ttd)}</td><td class="num"><b>${v(x.m.act)}</b></td><td class="num">${pct(x.m.ach)}</td><td class="num">${v(x.m.rrv)}</td><td class="num"><span class="chip ${isFinite(x.m.rr)?st(x.m.rr):''}">${pct(x.m.rr)}</span></td><td class="num">${ch(x.m.mom)}</td><td class="num">${ch(x.m.wow)}</td><td class="num">${fmt(x.m.sq)}</td></tr>`}).join('')}</tbody>
   <tfoot><tr><td class="stk"></td><td class="tl">TOTAL</td>${lv==='shop'?'<td></td>':''}<td class="num">${v(T.tgt)}</td><td class="num">${v(T.ttd)}</td><td class="num">${v(T.act)}</td><td class="num">${pct(T.ach)}</td><td class="num">${v(T.rrv)}</td><td class="num">${pct(T.rr)}</td><td class="num">${ch(T.mom)}</td><td class="num">${ch(T.wow)}</td><td class="num">${fmt(T.sq)}</td></tr></tfoot></table></div></section>`}
+function w8779(){const lv=S.wv||'area',F=S.f,w=weekOf(D.day);if(w<0)return'';const [a,b]=D.weeks[w],len=b-a+1,dn=D.day-a+1,fr=dn/len;
+  const sOk=s=>(!F.zone||s.zone===F.zone)&&(!F.area||s.area===F.area)&&(!F.type||s.type===F.type)&&(!F.size||s.size===F.size)&&(!F.loc||s.loc===F.loc)&&(!F.shop||s.code===F.shop);
+  const bOk=br=>gOk({brand:br,cat:BCAT(br)})&&(!F.brand||br===F.brand);
+  const kf=lv==='area'?si=>SH[si].area:si=>si,nf=lv==='area'?k=>k:k=>sn(SH[k].name);
+  const dt=new Date(D.asof+'T00:00:00'),ms=new Date(dt.getFullYear(),dt.getMonth(),1),off=Math.round((ms-D0())/864e5),ix=d=>off+d-1;
+  const G={},g=k=>G[k]||(G[k]={t:0,a:0,p:0,lq:0,dq:0});
+  for(const r of ROWS){if(!sOk(r.s)||!bOk(r.md.brand))continue;const o=g(kf(r.si));o.t+=r.tq*PHA(r.md.brand)[w];o.lq+=r.lq||0}
+  for(const [si,br,v] of D.daily.rows){const sh=SH[si];if(!sOk(sh)||!bOk(br))continue;const o=g(kf(si));o.a+=sumR(v,ix(a),ix(D.day));o.p+=sumR(v,ix(a)-7,ix(D.day)-8)}
+  const mt=o=>{const rr=o.t?o.a/(o.t*fr):NaN,pw=o.p+o.lq;return{...o,ach:o.t?o.a/o.t:NaN,rr,rrv:rr*o.t,wow:pw?o.a/pw-1:NaN}};
+  const L=Object.entries(G).map(([k,o])=>({k,n:nf(k),sub:lv==='shop'?SH[k].area:'',m:mt(o)})).filter(x=>x.m.t>0||x.m.a>0);
+  L.sort((x,y)=>(isFinite(y.m.rr)?y.m.rr:-1)-(isFinite(x.m.rr)?x.m.rr:-1)||y.m.a-x.m.a);
+  const nR=L.filter(x=>isFinite(x.m.rr)).length,tier=i=>!isFinite(L[i-1].m.rr)?'':i<=3?'top':i>nR-3?'bot':'';
+  const T=mt(L.reduce((s,x)=>{for(const f of ['t','a','p','lq'])s[f]+=x.m[f];return s},{t:0,a:0,p:0,lq:0}));
+  const v=x=>Math.abs(x)>=1000?(x/1000).toFixed(1)+'K':fmt(x);
+  const rrc=x=>isFinite(x)?`<b style="color:${x>=1?'var(--g)':x>=.8?'#D97706':'var(--r2)'}">${pct(x)}</b>`:'–';
+  const ch=x=>isFinite(x)?`<span class="${x>=0?'g':'r'}">${x>=0?'▲':'▼'} ${pct(Math.abs(x))}</span>`:'–';
+  const mon=dt.toLocaleDateString('en-GB',{month:'short'});window.__w8=L;
+  return `<section class="card" id="w8779"><div class="th"><div><h2>Target 8779 · Week ${w+1} (${a}–${b} ${mon}) · ราย ${lv==='area'?'Area':'Shop'} <small style="font-size:12px;font-weight:600;color:var(--mut)">— ${esc(S.grp==='ALL'?'ทุก Category':gName())} · เรียงตาม %RR (Qty) · <span class="g">■ Top 3</span> · <span class="r">■ Bottom 3</span></small></h2>
+  <div class="note">Target W = Target เดือน × %Phasing สัปดาห์ (8779 รายแบรนด์) · Actual WTD = ยอดตั้งแต่ ${a} ถึงวันนี้ (${dn}/${len} วัน) · %RR = Actual WTD ÷ (Target W × ${pct(fr)}) · Run rate = %RR × Target W · %WoW = WTD เทียบช่วงเดียวกันสัปดาห์ก่อน ณ เวลาเดียวกัน · หน่วยเป็นเครื่อง${F.model?' · <b style="color:var(--r)">ตัวกรอง Model ใช้กับตารางนี้ไม่ได้ (แสดงทั้งแบรนด์)</b>':''}${F.status?' · ตัวกรองสถานะไม่ใช้กับตารางนี้':''}</div></div>
+  <div style="display:flex;gap:8px;align-items:center"><div class="seg">${[['area','Area'],['shop','Shop']].map(([k,l])=>`<button data-wv="${k}" class="${lv===k?'on':''}">${l}</button>`).join('')}</div><button class="btn" id="w8cap" title="บันทึกเป็นรูป">📷</button><button class="btn blue" id="w8x">คัดลอกไป Excel</button></div></div>
+  <div class="tw"${lv==='shop'?' style="max-height:620px"':''}><table><thead><tr><th class="stk">#</th><th style="text-align:left">${lv==='area'?'Area':'Shop'}</th>${lv==='shop'?'<th style="text-align:left">Area</th>':''}<th>Target W${w+1}</th><th>Actual WTD</th><th>%Ach</th><th>Run rate</th><th>%RR</th><th>%WoW</th></tr></thead>
+  <tbody>${L.map((x,i)=>{const t=tier(i+1);return `<tr class="${t}"><td class="stk num"><span class="rk ${t}">${i+1}</span></td><td class="tl">${esc(x.n)}${t==='top'?` <span class="tag top">TOP ${i+1}</span>`:t==='bot'?' <span class="tag bot">BOTTOM</span>':''}</td>${lv==='shop'?`<td class="tl" style="font-size:12px;color:var(--mut)">${esc(ar(x.sub))}</td>`:''}<td class="num">${v(x.m.t)}</td><td class="num">${v(x.m.a)}</td><td class="num">${pct(x.m.ach)}</td><td class="num">${v(x.m.rrv)}</td><td class="num">${rrc(x.m.rr)}</td><td class="num">${ch(x.m.wow)}</td></tr>`}).join('')}</tbody>
+  <tfoot><tr><td class="stk"></td><td class="tl">TOTAL</td>${lv==='shop'?'<td></td>':''}<td class="num">${v(T.t)}</td><td class="num">${v(T.a)}</td><td class="num">${pct(T.ach)}</td><td class="num">${v(T.rrv)}</td><td class="num">${pct(T.rr)}</td><td class="num">${ch(T.wow)}</td></tr></tfoot></table></div></section>`}
+function w8copy(){const L=window.__w8||[];const p1=x=>isFinite(x)?(x*100).toFixed(1)+'%':'';const T=[['#','Name','Area','Target W','Actual WTD','%Ach','Run rate','%RR','%WoW'].join('\t'),...L.map((x,i)=>[i+1,x.n,x.sub?ar(x.sub):'',Math.round(x.m.t),x.m.a,p1(x.m.ach),Math.round(x.m.rrv)||'',p1(x.m.rr),p1(x.m.wow)].join('\t'))];
+  navigator.clipboard.writeText(T.join('\n')).then(()=>toast('คัดลอกแล้ว — วางใน Excel ได้เลย'),()=>toast('คัดลอกไม่สำเร็จ'))}
+function w8cap(){const go=()=>{const el=$('#w8779'),tw=el.querySelector('.tw'),mh=tw.style.maxHeight;tw.style.maxHeight='none';
+  html2canvas(el,{scale:2,backgroundColor:getComputedStyle(document.body).backgroundColor||'#fff'}).then(c=>{tw.style.maxHeight=mh;c.toBlob(b=>{const dl=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='Target8779_W'+(weekOf(D.day)+1)+'_'+D.asof+'.png';a.click();toast('บันทึกรูปแล้ว')};
+    if(navigator.clipboard&&window.ClipboardItem)navigator.clipboard.write([new ClipboardItem({'image/png':b})]).then(()=>toast('คัดลอกรูปแล้ว — วางใน LINE ได้เลย'),dl);else dl()})}).catch(()=>{tw.style.maxHeight=mh;toast('ถ่ายรูปไม่สำเร็จ')})};
+  if(window.html2canvas)go();else{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';sc.onload=go;sc.onerror=()=>toast('โหลดตัวถ่ายรูปไม่สำเร็จ');document.head.appendChild(sc)}}
 function weekTable(rs){const m=S.m,T=tot(rs),t=T['t'+m],cur=weekOf(D.day),v=m==='a'?km:fmt;
   return `<section class="card"><div class="th"><div><h2>Target · Week Phasing</h2><div class="note">กระจายเป้าเดือนตาม %Phasing รายสัปดาห์ (Phasing 8779 Device รายแบรนด์ จากไฟล์ Summary 877X · %Phasing ในตาราง = สัดส่วนถ่วงตามเป้าของแบรนด์ที่กรองอยู่) · W1 = 1–8 · W2 = 9–15 · W3 = 16–22 · W4 = 23–31 ธ.ค.</div></div></div>
   <div class="tw"><table><thead><tr><th class="stk">WEEK</th><th>วันที่</th><th>วัน</th><th>%Phasing</th><th>TARGET</th><th>เป้า/วัน</th><th>เป้าสะสมถึงวันนี้</th><th>ACTUAL</th><th>%ACH (Week)</th><th>%RR (Week)</th><th style="text-align:left">สถานะ</th></tr></thead><tbody>
@@ -359,7 +391,7 @@ function noSale(rs){const lv=S.ns;const by=group(rs,r=>r.si);
   <div class="seg">${[['area','By Area'],['type','By Type Shop'],['shop','By Shop']].map(([k,l])=>`<button data-ns="${k}" class="${lv===k?'on':''}">${l}</button>`).join('')}</div></div><div class="tw" style="max-height:520px">${body}</div></section>`}
 
 /* ---------- views ---------- */
-function vOverview(rs){return kpis(rs)+insights(rs)+dimCharts(rs,r=>r.s.area,'AREA',ar)+tva(rs)+weekTable(rs)+noSale(rs)}
+function vOverview(rs){return kpis(rs)+insights(rs)+dimCharts(rs,r=>r.s.area,'AREA',ar)+tva(rs)+w8779()+weekTable(rs)+noSale(rs)}
 function vBrand(rs){const G=Object.entries(group(rs,r=>r.md.brand)).map(([k,o])=>[k,met(o)]);const tt=G.reduce((s,x)=>s+x[1].act,0)||1;
   const mix=G.map(([k,m])=>[k,m.act/tt]).sort((a,b)=>b[1]-a[1]);const tm=G.reduce((s,x)=>s+x[1].tgt,0)||1;const tmix=Object.fromEntries(G.map(([k,m])=>[k,m.tgt/tm]));
   return kpis(rs,r=>r.md.brand,'BRAND')+`<section class="grid2"><div class="card"><p class="ct">%Runrate by Brand</p><p class="cs">เส้นประ = 100% เป้าสะสม</p>${rrBars(G.map(([k,m])=>[k,m.rr]))}</div>
