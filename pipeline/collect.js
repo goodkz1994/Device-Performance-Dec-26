@@ -66,7 +66,7 @@ window.__dv=(function(){
     grp(K,'K');
     for(const [c,d] of Object.entries(U))lines.push('U|'+c+'|'+d.replace(/[;|"]/g,' '));
     {const by={};for(const [k,a] of Object.entries(X)){const [c,ar]=k.split('|');(by[c]=by[c]||[]).push(ar+'~'+a.map(Math.round).join('~'))}
-     for(const [c,arr] of Object.entries(by)){lines.push('P|'+c+'|'+(XP[c]||'').replace(/[;|"~,]/g,' '));for(let i=0;i<arr.length;i+=25)lines.push('X|'+c+'|'+arr.slice(i,i+25).join(','))}}
+     for(const [c,arr] of Object.entries(by)){lines.push('P|'+c+'|'+(XP[c]||'').replace(/[;|"]/g,' '));for(let i=0;i<arr.length;i+=25)lines.push('X|'+c+'|'+arr.slice(i,i+25).join(','))}}
     // pack: strings <= 800 chars, chunks <= 40000 chars
     const strs=[];let cur='';for(const l of lines){if(cur&&cur.length+l.length+1>800){strs.push(cur);cur=''}cur+=(cur?';':'')+l}if(cur)strs.push(cur);
     const chunks=[];let c=[],len=0;for(const s of strs){if(len+s.length>40000){chunks.push(c);c=[];len=0}c.push(s);len+=s.length+8}chunks.push(c);
