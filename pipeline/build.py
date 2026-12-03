@@ -31,10 +31,14 @@ shops = T['shops']; sidx = {s[0]: i for i, s in enumerate(shops)}
 
 U = {}
 meta = None
+SKUD = {}; SKUX = collections.defaultdict(list)
 for l in lines:
     a = l.split('|')
     if a[0] == 'M': meta = a
     elif a[0] == 'U': U[a[1]] = a[2]
+    elif a[0] == 'P': SKUD[a[1]] = a[2]
+    elif a[0] == 'X':
+        for e in a[2].split(','): SKUX[a[1]].append([int(float(x)) for x in e.split('~')])
 if not meta: sys.exit('no M line')
 asof, lastbill, mstart = meta[1], meta[2], meta[3]
 asd = datetime.date.fromisoformat(asof)
@@ -99,6 +103,8 @@ days_in_month = (datetime.date(asd.year + asd.month // 12, asd.month % 12 + 1, 1
 out = dict(asof=asof, day=asd.day, days=days_in_month, month=asd.strftime('%b %Y'), mock=False, lastbill=lastbill,
            generated=now.strftime('%Y-%m-%d %H:%M'), phase=PH['phase'], phaseB=PH['phaseB'], weeks=PH['weeks'],
            shops=shops, models=models, cols=COLS, rows=rows,
+           sku={'areas': json.load(open(os.path.join(P, 'shops.json'), encoding='utf-8'))['areas'],
+                'items': [[c, SKUD.get(c, ''), kidx('c' + c) if pmap.get(c[4:]) is None else (pmap[c[4:]] if pmap[c[4:]] >= 0 else -1), SKUX[c]] for c in SKUD]},
            daily={'start': H['start'], 'n': nh + asd.day, 'rows': [[sidx[s], b, v] for (s, b), v in cube.items() if s in sidx]},
            src={'target': T['source'],
                 'sale': f'TSM Inventory · Daily Sales Report (บ.ไวร์เออ แอนด์ ไวร์เลส) 1–{asd.day} {asd.strftime("%b")} {asd.year} ถึงบิล {lastbill} · H/S + IPAD · พ.ย. จากไฟล์ประวัติ',

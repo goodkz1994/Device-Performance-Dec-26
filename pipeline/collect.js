@@ -10,6 +10,8 @@
      D|shop|brand|q1.q2....          daily qty for days 1..today of the month
      K|shop|key~sq~sv,...            stock (net balance) excluding DEMO, shops 801xxxxx
      U|code|description              products not in prodmap (sales or stock)
+     P|code|description              every SKU with stock or sales (MAT level)
+     X|code|area~sq~sv~aq~an~l4q~nShopsWithStock,...   SKU x area (area index from shops.json)
 */
 window.__dv=(function(){
   const PAGES='https://goodkz1994.github.io/Device-Performance-Dec-26/pipeline/';
@@ -30,7 +32,8 @@ window.__dv=(function(){
   let OUT=null;
   async function run(asofStr){
     const meta=await (await fetch(PAGES+'prodmap.json?'+Date.now())).json();
-    const MAP=meta.map,KEYS=meta.keys;
+    const MAP=meta.map,KEYS=meta.keys;const SHP=await (await fetch(PAGES+'shops.json?'+Date.now())).json();const SA=SHP.shops;const X={},XP={};
+    const xk=(code,shop)=>{const a=SA[shop];if(a===undefined)return null;const k=code+'|'+a;return X[k]||(X[k]=[0,0,0,0,0,0])};
     const today=asofStr?new Date(asofStr+'T00:00:00'):new Date(new Date().getFullYear(),new Date().getMonth(),new Date().getDate());
     const ms=new Date(today.getFullYear(),today.getMonth(),1);const lw=new Date(today);lw.setDate(lw.getDate()-7);const l4=new Date(today);l4.setDate(l4.getDate()-27);
     const from=l4<ms?l4:ms;const nd=today.getDate();
@@ -44,6 +47,7 @@ window.__dv=(function(){
       const isM=b.d>=ms&&b.d<=today,isT=ymd(b.d)===ymd(today),isL=ymd(b.d)===ymd(lw),is4=b.d>=l4&&b.d<=today;
       if(!isM&&!isL&&!is4)continue;const k=keyOf(code,d);
       const sk=shop+'|'+k;const a=S[sk]||(S[sk]=[0,0,0,0,0,0,0,0]);if(is4){a[6]+=q;a[7]+=v}
+      if(is4||isM){const xa=xk(code,shop);if(xa){XP[code]=d;if(is4)xa[4]+=q;if(isM){xa[2]+=q;xa[3]+=v}}}
       if(isL)LWB.push([shop,k,q,v,b.hm]);
       if(!isM)continue;n++;a[0]+=q;a[1]+=v;if(isT){a[2]+=q;a[3]+=v;if(b.hm>last)last=b.hm}
       const dk=shop+'|'+brand(d);const c=Dc[dk]||(Dc[dk]=new Array(nd).fill(0));c[b.d.getDate()-1]+=q}
@@ -53,7 +57,7 @@ window.__dv=(function(){
     for(const [k,v] of Object.entries({report:'stock_balance_summary_by_product_report',category:'All',product:'All',shop:'All',shop_name:'',price:'>=0',qty:'>0',user:base.searchParams.get('user')||'',csv:'1'}))su.searchParams.set(k,v);
     const st=(await (await fetch(su.toString(),{credentials:'include'})).text()).split(/\r?\n/);const K={};
     for(const l of st){if(!l.startsWith('"801'))continue;const f=l.slice(1,-1).split('","');if(f.length<10)continue;const d=f[3];if(!isDev(d))continue;const q=+f[9];if(!(q>0))continue;
-      if(/\bDEMO\b/i.test(d))continue;const k=keyOf(f[2],d);if(k===-1)continue;const kk=f[0]+'|'+k;const a=K[kk]||(K[kk]=[0,0]);a[0]+=q;a[1]+=q*(+f[5]||0)}
+      if(/\bDEMO\b/i.test(d))continue;const k=keyOf(f[2],d);if(k===-1)continue;{const xa=xk(f[2],f[0]);if(xa){XP[f[2]]=d;xa[0]+=q;xa[1]+=q*(+f[5]||0);xa[5]+=1}}const kk=f[0]+'|'+k;const a=K[kk]||(K[kk]=[0,0]);a[0]+=q;a[1]+=q*(+f[5]||0)}
     const lines=['M|'+ymd(today)+'|'+last+'|'+ymd(ms)];
     const grp=(obj,tag)=>{const by={};for(const [k,a] of Object.entries(obj)){const [sh,kk]=k.split('|');(by[sh]=by[sh]||[]).push(kk+'~'+a.map(Math.round).join('~'))}
       for(const [sh,arr] of Object.entries(by))for(let i=0;i<arr.length;i+=25)lines.push(tag+'|'+sh+'|'+arr.slice(i,i+25).join(','))};
@@ -61,6 +65,8 @@ window.__dv=(function(){
     for(const [k,a] of Object.entries(Dc))lines.push('D|'+k+'|'+a.map(v=>v||'').join('.').replace(/\.+$/,''));
     grp(K,'K');
     for(const [c,d] of Object.entries(U))lines.push('U|'+c+'|'+d.replace(/[;|"]/g,' '));
+    {const by={};for(const [k,a] of Object.entries(X)){const [c,ar]=k.split('|');(by[c]=by[c]||[]).push(ar+'~'+a.map(Math.round).join('~'))}
+     for(const [c,arr] of Object.entries(by)){lines.push('P|'+c+'|'+(XP[c]||'').replace(/[;|"~,]/g,' '));for(let i=0;i<arr.length;i+=25)lines.push('X|'+c+'|'+arr.slice(i,i+25).join(','))}}
     // pack: strings <= 800 chars, chunks <= 40000 chars
     const strs=[];let cur='';for(const l of lines){if(cur&&cur.length+l.length+1>800){strs.push(cur);cur=''}cur+=(cur?';':'')+l}if(cur)strs.push(cur);
     const chunks=[];let c=[],len=0;for(const s of strs){if(len+s.length>40000){chunks.push(c);c=[];len=0}c.push(s);len+=s.length+8}chunks.push(c);
