@@ -238,10 +238,12 @@ function filtered(){const F=S.f;
 const U=()=>S.m==='a'?'฿':'';const UN=()=>S.m==='a'?'บาท':'เครื่อง';
 
 /* ---------- iPhone · APP shops ---------- */
+const APP_ADD={'80101066':1}; // สาขา APP ที่เพิ่มเอง (ไม่มีในไฟล์ Target): Central Bangna
 function vApp(){const F=S.f,m=S.m,u=U(),v=m==='a'?km:fmt;
   const sOk=x=>(!F.zone||x.zone===F.zone)&&(!F.area||x.area===F.area)&&(!F.type||x.type===F.type)&&(!F.size||x.size===F.size)&&(!F.loc||x.loc===F.loc)&&(!F.shop||x.code===F.shop);
   const IP=ROWS.filter(r=>r.md.cat==='APPLE IPHONE'&&(!F.model||r.md.name===F.model));
   const APP={};for(const r of IP)if(r.pc>0)APP[r.si]=Math.max(APP[r.si]||0,r.pc);
+  SH.forEach((x,i)=>{if(APP_ADD[x.code]&&!APP[i])APP[i]=APP_ADD[x.code]});
   const allApp=Object.keys(APP).length;
   const rsA=IP.filter(r=>APP[r.si]&&sOk(r.s)),rsN=IP.filter(r=>!APP[r.si]&&sOk(r.s));
   if(!rsA.length)return '<div class="card empty">ไม่มีสาขา APP ตามตัวกรองนี้ — ลองกด Clear Filters</div>';
@@ -263,7 +265,7 @@ function vApp(){const F=S.f,m=S.m,u=U(),v=m==='a'?km:fmt;
   const cmp=(lab,T,n)=>`<tr><td class="tl"><b>${lab}</b></td><td class="num">${fmt(n)}</td><td class="num">${v(T.tgt)}</td><td class="num"><b>${v(T.act)}</b></td><td class="num">${pct(T.ach)}</td><td class="num">${chip(T.rr)}</td><td class="num">${v(n?T.act/n:NaN)}</td><td class="num">${v(n?T.tgt/n:NaN)}</td><td class="num">${pct(TT.act?T.act/TT.act:NaN)}</td><td class="num">${ch(T.mom)}</td><td class="num">${ch(T.wow)}</td><td class="num">${fmt(T.sq)}</td></tr>`;
   const SM=Object.entries(group(rsA,r=>r.md.name)).map(([k,o])=>({k,m:met(o)})).filter(x=>x.m.tgt>0||x.m.act>0||x.m.sq>0).sort((a,b)=>b.m.tgt-a.m.tgt||b.m.act-a.m.act);
   const cw=x=>isFinite(x.cov)?(x.cov/7).toFixed(1):'∞';
-  return `<section class="card"><div class="th"><div><h2>Performance iPhone · Target vs Actual · สาขาที่มี APP</h2><div class="note">${fmt(nShops)} จาก ${fmt(allApp)} สาขาที่มี APP ตามไฟล์ Target by Brand · เฉพาะ iPhone ทุกรุ่น ไม่ขึ้นกับปุ่มแบรนด์ด้านบน · ใช้ตัวกรอง Zone / Area / Type / Size / Location / Shop / Model ได้ · หน่วย: ${m==='a'?'บาท (Net)':'เครื่อง'}</div></div>
+  return `<section class="card"><div class="th"><div><h2>Performance iPhone · Target vs Actual · สาขาที่มี APP</h2><div class="note">${fmt(nShops)} จาก ${fmt(allApp)} สาขาที่มี APP ตามไฟล์ Target by Brand + Central Bangna · เฉพาะ iPhone ทุกรุ่น ไม่ขึ้นกับปุ่มแบรนด์ด้านบน · ใช้ตัวกรอง Zone / Area / Type / Size / Location / Shop / Model ได้ · หน่วย: ${m==='a'?'บาท (Net)':'เครื่อง'}</div></div>
   <div style="display:flex;gap:8px"><button class="btn blue" id="appx">คัดลอกไป Excel</button></div></div></section>
   ${kpis(rsA,r=>sn(r.s.name),'สาขา APP')}
   <section class="card"><div class="th"><div><h2>สาขา APP vs สาขาไม่มี APP · iPhone</h2><div class="note">เทียบ %RR และยอดเฉลี่ยต่อสาขา · Share = สัดส่วนยอด iPhone ทั้งหมดตามตัวกรอง</div></div></div>
