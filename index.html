@@ -153,8 +153,8 @@ textarea{width:100%;min-height:300px;border:1px solid var(--line);border-radius:
 {
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const ICON={daily:'<path d="M3 17l5-5 4 3 8-8"/><path d="M14 7h6v6"/>',overview:'<path d="M3 3h8v8H3zM13 3h8v5h-8zM13 10h8v11h-8zM3 13h8v8H3z"/>',brand:'<path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9z"/>',model:'<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>',rank:'<path d="M6 20V10M12 20V4M18 20v-7"/>',stock:'<path d="M3 7l9-4 9 4-9 4z"/><path d="M3 12l9 4 9-4M3 17l9 4 9-4"/>'};
-const TABS=[['overview','Overview Area'],['daily','ALL BRAND · Daily · WoW · MoM'],['brand','By Brand'],['model','By Model'],['rank','Shop Ranking'],['stock','Stock vs Sale Out']];
+const ICON={daily:'<path d="M3 17l5-5 4 3 8-8"/><path d="M14 7h6v6"/>',overview:'<path d="M3 3h8v8H3zM13 3h8v5h-8zM13 10h8v11h-8zM3 13h8v8H3z"/>',brand:'<path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9z"/>',model:'<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>',rank:'<path d="M6 20V10M12 20V4M18 20v-7"/>',app:'<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><circle cx="12" cy="9" r="2.2"/><path d="M9 15c.8-1.3 1.8-2 3-2s2.2.7 3 2"/>',stock:'<path d="M3 7l9-4 9 4-9 4z"/><path d="M3 12l9 4 9-4M3 17l9 4 9-4"/>'};
+const TABS=[['overview','Overview Area'],['daily','ALL BRAND · Daily · WoW · MoM'],['brand','By Brand'],['model','By Model'],['rank','Shop Ranking'],['stock','Stock vs Sale Out'],['app','iPhone · สาขา APP']];
 const GRP={ALL:'ALL DEVICE','APPLE IPHONE':'iPhone','APPLE IPAD':'iPad'};let PILLS=[];
 const gOk=md=>S.grp==='ALL'||(S.grp.startsWith('b:')?md.brand===S.grp.slice(2):md.cat===S.grp);
 const gName=()=>S.grp.startsWith('b:')?S.grp.slice(2):(GRP[S.grp]||S.grp);
@@ -237,17 +237,57 @@ function filtered(){const F=S.f;
   return rs}
 const U=()=>S.m==='a'?'฿':'';const UN=()=>S.m==='a'?'บาท':'เครื่อง';
 
+/* ---------- iPhone · APP shops ---------- */
+function vApp(){const F=S.f,m=S.m,u=U(),v=m==='a'?km:fmt;
+  const sOk=x=>(!F.zone||x.zone===F.zone)&&(!F.area||x.area===F.area)&&(!F.type||x.type===F.type)&&(!F.size||x.size===F.size)&&(!F.loc||x.loc===F.loc)&&(!F.shop||x.code===F.shop);
+  const IP=ROWS.filter(r=>r.md.cat==='APPLE IPHONE'&&(!F.model||r.md.name===F.model));
+  const APP={};for(const r of IP)if(r.pc>0)APP[r.si]=Math.max(APP[r.si]||0,r.pc);
+  const allApp=Object.keys(APP).length;
+  const rsA=IP.filter(r=>APP[r.si]&&sOk(r.s)),rsN=IP.filter(r=>!APP[r.si]&&sOk(r.s));
+  if(!rsA.length)return '<div class="card empty">ไม่มีสาขา APP ตามตัวกรองนี้ — ลองกด Clear Filters</div>';
+  const w=weekOf(D.day),[wa,wb]=D.weeks[Math.max(w,0)],fr=(D.day-wa+1)/(wb-wa+1),ph=PHA('IPHONE')[Math.max(w,0)];
+  const dt=new Date(D.asof+'T00:00:00'),ms=new Date(dt.getFullYear(),dt.getMonth(),1),off=Math.round((ms-D0())/864e5),ix=d=>off+d-1;
+  const CW={};for(const [si,br,vv] of D.daily.rows)if(br==='IPHONE')CW[si]=(CW[si]||0)+sumR(vv,ix(wa),ix(D.day));
+  const ch=x=>isFinite(x)?`<span class="${x>=0?'g':'r'}">${x>=0?'▲':'▼'} ${pct(Math.abs(x))}</span>`:'–';
+  const chip=x=>isFinite(x)?`<span class="chip ${st(x)}">${pct(x)}</span>`:'–';
+  const nShops=new Set(rsA.map(r=>r.si)).size,nN=new Set(rsN.map(r=>r.si)).size;
+  const TA=met(tot(rsA)),TN=met(tot(rsN)),TT=met(tot(rsA.concat(rsN)));
+  const L=Object.entries(group(rsA,r=>r.si)).map(([k,o])=>{const x=met(o),tw=o.tq*ph,wt=CW[k]||0,rw=tw?wt/(tw*fr):NaN;return{k,s:SH[k],app:APP[k],m:x,tw,wt,rw}});
+  L.sort((a,b)=>(isFinite(b.m.rr)?b.m.rr:-1)-(isFinite(a.m.rr)?a.m.rr:-1)||b.m.act-a.m.act);
+  const nR=L.filter(x=>isFinite(x.m.rr)).length,tier=i=>!isFinite(L[i-1].m.rr)?'':i<=3?'top':i>nR-3?'bot':'';
+  const TW=L.reduce((s,x)=>(s.t+=x.tw,s.a+=x.wt,s),{t:0,a:0});
+  window.__app=L;
+  const cmp=(lab,T,n)=>`<tr><td class="tl"><b>${lab}</b></td><td class="num">${fmt(n)}</td><td class="num">${v(T.tgt)}</td><td class="num"><b>${v(T.act)}</b></td><td class="num">${pct(T.ach)}</td><td class="num">${chip(T.rr)}</td><td class="num">${v(n?T.act/n:NaN)}</td><td class="num">${v(n?T.tgt/n:NaN)}</td><td class="num">${pct(TT.act?T.act/TT.act:NaN)}</td><td class="num">${ch(T.mom)}</td><td class="num">${ch(T.wow)}</td><td class="num">${fmt(T.sq)}</td></tr>`;
+  const SM=Object.entries(group(rsA,r=>r.md.name)).map(([k,o])=>({k,m:met(o)})).filter(x=>x.m.tgt>0||x.m.act>0||x.m.sq>0).sort((a,b)=>b.m.tgt-a.m.tgt||b.m.act-a.m.act);
+  const cw=x=>isFinite(x.cov)?(x.cov/7).toFixed(1):'∞';
+  return `<section class="card"><div class="th"><div><h2>Performance iPhone · Target vs Actual · สาขาที่มี APP</h2><div class="note">${fmt(nShops)} จาก ${fmt(allApp)} สาขาที่มี APP ตามไฟล์ Target by Brand · เฉพาะ iPhone ทุกรุ่น ไม่ขึ้นกับปุ่มแบรนด์ด้านบน · ใช้ตัวกรอง Zone / Area / Type / Size / Location / Shop / Model ได้ · หน่วย: ${m==='a'?'บาท (Net)':'เครื่อง'}</div></div>
+  <div style="display:flex;gap:8px"><button class="btn blue" id="appx">คัดลอกไป Excel</button></div></div></section>
+  ${kpis(rsA,r=>sn(r.s.name),'สาขา APP')}
+  <section class="card"><div class="th"><div><h2>สาขา APP vs สาขาไม่มี APP · iPhone</h2><div class="note">เทียบ %RR และยอดเฉลี่ยต่อสาขา · Share = สัดส่วนยอด iPhone ทั้งหมดตามตัวกรอง</div></div></div>
+  <div class="tw"><table><thead><tr><th style="text-align:left">กลุ่มสาขา</th><th>สาขา</th><th>Target</th><th>Actual</th><th>%Ach</th><th>%RR</th><th>Actual / สาขา</th><th>Target / สาขา</th><th>Share</th><th>%MoM</th><th>%WoW</th><th>Stock</th></tr></thead>
+  <tbody>${cmp('มี APP',TA,nShops)}${cmp('ไม่มี APP',TN,nN)}</tbody><tfoot>${cmp('รวม iPhone',TT,nShops+nN).replace(/<tr>/,'<tr>')}</tfoot></table></div></section>
+  <section class="card"><div class="th"><div><h2>iPhone Target vs Actual · ราย Shop (APP)</h2><div class="note">เรียงตาม %RR เดือน · <span class="g">■ Top 3</span> · <span class="r">■ Bottom 3</span> · Week ${w+1} (${wa}–${wb}) : Target W = Target × ${pct(ph,0)} (Phasing iPhone) · %RR W = WTD ÷ (Target W × ${pct(fr)}) · Week เป็นจำนวนเครื่อง · Cover = Stock ÷ ขายเฉลี่ย 4 สัปดาห์</div></div></div>
+  <div class="tw" style="max-height:680px"><table><thead><tr><th class="stk">#</th><th style="text-align:left">Shop</th><th style="text-align:left">Area</th><th>APP</th><th>Target</th><th>เป้าสะสม</th><th>Actual</th><th>%Ach</th><th>Run rate</th><th>%RR</th><th>Target W${w+1}</th><th>WTD</th><th>%RR W${w+1}</th><th>%MoM</th><th>%WoW</th><th>วันนี้</th><th>Stock</th><th>Cover (wk)</th></tr></thead>
+  <tbody>${L.map((x,i)=>{const t=tier(i+1);return `<tr class="${t}"><td class="stk num"><span class="rk ${t}">${i+1}</span></td><td class="tl">${esc(sn(x.s.name))}${t==='top'?` <span class="tag top">TOP ${i+1}</span>`:t==='bot'?' <span class="tag bot">BOTTOM</span>':''}</td><td class="tl" style="font-size:12px;color:var(--mut)">${esc(ar(x.s.area))}</td><td class="num">${x.app}</td><td class="num">${v(x.m.tgt)}</td><td class="num">${v(x.m.ttd)}</td><td class="num"><b>${v(x.m.act)}</b></td><td class="num">${pct(x.m.ach)}</td><td class="num">${v(x.m.rrv)}</td><td class="num">${chip(x.m.rr)}</td><td class="num">${fmt(x.tw)}</td><td class="num">${fmt(x.wt)}</td><td class="num">${chip(x.rw)}</td><td class="num">${ch(x.m.mom)}</td><td class="num">${ch(x.m.wow)}</td><td class="num">${v(x.m.day)}</td><td class="num">${fmt(x.m.sq)}</td><td class="num">${cw(x.m)}</td></tr>`}).join('')}</tbody>
+  <tfoot><tr><td class="stk"></td><td class="tl">TOTAL</td><td></td><td class="num">${L.reduce((s,x)=>s+x.app,0)}</td><td class="num">${v(TA.tgt)}</td><td class="num">${v(TA.ttd)}</td><td class="num">${v(TA.act)}</td><td class="num">${pct(TA.ach)}</td><td class="num">${v(TA.rrv)}</td><td class="num">${pct(TA.rr)}</td><td class="num">${fmt(TW.t)}</td><td class="num">${fmt(TW.a)}</td><td class="num">${pct(TW.t?TW.a/(TW.t*fr):NaN)}</td><td class="num">${ch(TA.mom)}</td><td class="num">${ch(TA.wow)}</td><td class="num">${v(TA.day)}</td><td class="num">${fmt(TA.sq)}</td><td class="num">${cw(TA)}</td></tr></tfoot></table></div></section>
+  <section class="card"><div class="th"><div><h2>iPhone ราย Sub Model · รวมสาขา APP</h2><div class="note">${SM.length} รุ่น · เรียงตาม Target</div></div></div>
+  <div class="tw" style="max-height:560px"><table><thead><tr><th class="stk" style="text-align:left">Sub Model</th><th>Target</th><th>เป้าสะสม</th><th>Actual</th><th>%Ach</th><th>%RR</th><th>%WoW</th><th>วันนี้</th><th>Stock</th><th>Cover (wk)</th></tr></thead>
+  <tbody>${SM.map(x=>`<tr><td class="stk tl">${esc(x.k)}</td><td class="num">${v(x.m.tgt)}</td><td class="num">${v(x.m.ttd)}</td><td class="num"><b>${v(x.m.act)}</b></td><td class="num">${pct(x.m.ach)}</td><td class="num">${chip(x.m.rr)}</td><td class="num">${ch(x.m.wow)}</td><td class="num">${v(x.m.day)}</td><td class="num">${fmt(x.m.sq)}</td><td class="num">${cw(x.m)}</td></tr>`).join('')}</tbody></table></div></section>`}
+function appCopy(){const L=window.__app||[];const p1=x=>isFinite(x)?(x*100).toFixed(1)+'%':'';const r0=x=>isFinite(x)?Math.round(x):'';
+  const T=[['#','Shop','Area','APP','Target','Target to date','Actual','%Ach','Run rate','%RR','Target W','WTD','%RR W','%MoM','%WoW','Today','Stock'].join('\t'),...L.map((x,i)=>[i+1,sn(x.s.name),ar(x.s.area),x.app,r0(x.m.tgt),r0(x.m.ttd),r0(x.m.act),p1(x.m.ach),r0(x.m.rrv),p1(x.m.rr),r0(x.tw),x.wt,p1(x.tw?x.wt/(x.tw*((D.day-D.weeks[weekOf(D.day)][0]+1)/(D.weeks[weekOf(D.day)][1]-D.weeks[weekOf(D.day)][0]+1))):NaN),p1(x.m.mom),p1(x.m.wow),r0(x.m.day),x.m.sq].join('\t'))];
+  navigator.clipboard.writeText(T.join('\n')).then(()=>toast('คัดลอกแล้ว — วางใน Excel ได้เลย'),()=>toast('คัดลอกไม่สำเร็จ'))}
 /* ---------- render ---------- */
 function render(){syncChrome();const rs=filtered();
-  if(!rs.length){$('#out').innerHTML='<div class="card empty">ไม่มีข้อมูลตามตัวกรองนี้ — ลองกด Clear Filters</div>';return}
+  if(!rs.length&&S.tab!=='app'){$('#out').innerHTML='<div class="card empty">ไม่มีข้อมูลตามตัวกรองนี้ — ลองกด Clear Filters</div>';return}
   $('#mlab').style.display=S.tab==='daily'?'':'none';
-  $('#out').innerHTML=({daily:vDaily,overview:vOverview,brand:vBrand,model:vModel,rank:vRank,stock:vStock})[S.tab](rs);if(S.tab==='daily')drawDaily()}
+  $('#out').innerHTML=({daily:vDaily,overview:vOverview,brand:vBrand,model:vModel,rank:vRank,stock:vStock,app:vApp})[S.tab](rs);if(S.tab==='daily')drawDaily()}
 function onOut(e){
   if(S.tab==='stock'&&stockClick(e))return;
   const t=e.target;let b;
   if(b=t.closest('[data-lv]')){S.lv=b.dataset.lv;render()}
   else if(b=t.closest('[data-wv]')){S.wv=b.dataset.wv;render()}
   else if(t.closest('#w8x'))w8copy();
+  else if(t.closest('#appx'))appCopy();
   else if(t.closest('#w8cap'))w8cap();
   else if(b=t.closest('[data-ns]')){S.ns=b.dataset.ns;render()}
   else if(b=t.closest('[data-sk]')){S.sk=b.dataset.sk;render()}
