@@ -22,7 +22,7 @@ for f in sys.argv[1:]:
         pass
     if '#END' not in raw: sys.exit(f'chunk file {f} has no #END marker (truncated?)')
     text += raw.split('#END')[0] + '\n'
-lines = re.findall(r'(?:(?<=[;"\n])|^)([MSDKUPX]\|[^;"\n]*)', text)
+lines = re.findall(r'(?:(?<=[;"\n])|^)([MSDKUPXY]\|[^;"\n]*)', text)
 if not lines: sys.exit('no collector lines found')
 
 T = load('target.json'); PM = load('prodmap.json'); PH = load('phasing.json')
@@ -31,12 +31,16 @@ shops = T['shops']; sidx = {s[0]: i for i, s in enumerate(shops)}
 
 U = {}
 meta = None
-SKUD = {}; SKUX = collections.defaultdict(list)
+SKUD = {}; SKUX = collections.defaultdict(list); SKUY = collections.defaultdict(list)
 for l in lines:
     a = l.split('|')
     if a[0] == 'M': meta = a
     elif a[0] == 'U': U[a[1]] = a[2]
     elif a[0] == 'P': SKUD[a[1]] = a[2]
+    elif a[0] == 'Y':
+        for e in a[2].split(','):
+            v = e.split('~'); sc = '801' + v[0]
+            if sc in sidx: SKUY[a[1]] += [sidx[sc]] + [int(float(x)) for x in (v[1:] + ['0', '0', '0'])[:3]]
     elif a[0] == 'X':
         for e in a[2].split(','): SKUX[a[1]].append([int(float(x)) for x in e.split('~')])
 if not meta: sys.exit('no M line')
@@ -104,7 +108,7 @@ out = dict(asof=asof, day=asd.day, days=days_in_month, month=asd.strftime('%b %Y
            generated=now.strftime('%Y-%m-%d %H:%M'), phase=PH['phase'], phaseB=PH['phaseB'], weeks=PH['weeks'],
            shops=shops, models=models, cols=COLS, rows=rows,
            sku={'areas': json.load(open(os.path.join(P, 'shops.json'), encoding='utf-8'))['areas'],
-                'items': [[c, SKUD.get(c, ''), kidx('c' + c) if pmap.get(c[4:]) is None else (pmap[c[4:]] if pmap[c[4:]] >= 0 else -1), SKUX[c]] for c in SKUD]},
+                'items': [[c, SKUD.get(c, ''), kidx('c' + c) if pmap.get(c[4:]) is None else (pmap[c[4:]] if pmap[c[4:]] >= 0 else -1), SKUX[c], SKUY[c]] for c in SKUD]},
            daily={'start': H['start'], 'n': nh + asd.day, 'rows': [[sidx[s], b, v] for (s, b), v in cube.items() if s in sidx]},
            src={'target': T['source'],
                 'sale': f'TSM Inventory · Daily Sales Report (บ.ไวร์เออ แอนด์ ไวร์เลส) 1–{asd.day} {asd.strftime("%b")} {asd.year} ถึงบิล {lastbill} · H/S + IPAD · พ.ย. จากไฟล์ประวัติ',
