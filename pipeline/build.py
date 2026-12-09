@@ -97,7 +97,7 @@ for l in lines:
                 z = STAFF[(k, a[1])]
                 for i in range(11): z[i] += v[i]
     elif a[0] == 'N':
-        SNAME[a[1]] = a[2] if len(a) > 2 else ''
+        SNAME[a[1]] = (a[2] if len(a) > 2 else '').replace('\ufffd', '').strip() if '\ufffd' not in (a[2] if len(a) > 2 else '') else ''
     elif a[0] == 'E':
         v = [int(x) if x else 0 for x in a[3].split('.')] if len(a) > 3 else []
         dailyN[(a[1], a[2])] = v + [0] * (asd.day - len(v))
