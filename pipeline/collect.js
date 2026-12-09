@@ -97,6 +97,14 @@ window.__dv=(function(){
     const strs=[];let cur='';for(const l of lines){if(cur&&cur.length+l.length+1>800){strs.push(cur);cur=''}cur+=(cur?';':'')+l}if(cur)strs.push(cur);
     const chunks=[];let c=[],len=0;for(const s of strs){if(len+s.length>40000){chunks.push(c);c=[];len=0}c.push(s);len+=s.length+8}chunks.push(c);OUT=chunks;
     return {ym,rows:n,qty:tq,net:Math.round(tv),lines:lines.length,chunks:chunks.length}}
-  return {run,chunk,hist};
+  // one-off: per-salesperson daily device sales for a past month (only the given SALE_CODEs). Returns ≤800-char strings: G|code|cat|q1.q2...|n1.n2... (cat i/p/o, net in hundreds)
+  async function staffHist(ym,codes){const [y,m]=ym.split('-').map(Number);const first=new Date(y,m-1,1),last=new Date(y,m,0),nd=last.getDate();const want=new Set(codes);
+    const base=templateUrl();const u=new URL(base);u.searchParams.set('report','daily_sales');u.searchParams.set('company','1003');u.searchParams.set('date_from',ddmmyyyy(first));u.searchParams.set('date_to',ddmmyyyy(last));u.searchParams.set('csv','1');
+    const R=parse(new TextDecoder('windows-874').decode(await (await fetch(u.toString(),{credentials:'include'})).arrayBuffer()));const H=R.shift();const ix=n=>H.indexOf(n);const G={};let n=0;
+    for(const x of R){if(x.length<H.length)continue;const d=x[ix('DESCRIPTION')];if(!isDev(d)||/\b(DEMO|DEM|DM)\b/i.test(d))continue;const sc=(x[ix('SALE_CODE')]||'').trim();if(!want.has(sc))continue;const b=billParse(x[ix('BILL_DATE')]);if(!b||b.d<first||b.d>last)continue;
+      const sg=x[ix('ORDER_STATUS')]==='CreditNote'?-1:1;const q=sg*(+x[ix('QTY')]),v=sg*(+x[ix('NET_AMOUNT')]);const c=/^H\/S,IPH/.test(d)?'i':/^IPAD/.test(d)?'p':'o';const k=sc+'|'+c;const g=G[k]||(G[k]=[new Array(nd).fill(0),new Array(nd).fill(0)]);g[0][b.d.getDate()-1]+=q;g[1][b.d.getDate()-1]+=v;n++}
+    const lines=Object.entries(G).map(([k,[a,b]])=>'G|'+k+'|'+a.map(v=>v||'').join('.').replace(/\.+$/,'')+'|'+b.map(v=>Math.round(v/100)||'').join('.').replace(/\.+$/,''));
+    const strs=[];let cur='';for(const l of lines){if(cur&&cur.length+l.length+1>800){strs.push(cur);cur=''}cur+=(cur?';':'')+l}if(cur)strs.push(cur);return {ym,nd,rows:n,strs}}
+  return {run,chunk,hist,staffHist};
 })();
 'collector ready';
