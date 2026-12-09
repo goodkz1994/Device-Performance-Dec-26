@@ -90,6 +90,16 @@ tfoot td{position:sticky;bottom:0;background:var(--tot);font-weight:800;z-index:
 .rk{display:inline-block;min-width:26px;text-align:center;border:1px solid var(--line);border-radius:7px;padding:0 5px;font-weight:700}
 .rk.top{background:#D1FAE5;border-color:#6EE7B7;color:#065F46}.rk.bot{background:#FEE2E2;border-color:#FCA5A5;color:#B91C1C}.rk+small{color:var(--mut);margin-left:2px}
 .arr{font-size:10px}
+.wt tr.lv0 td{font-weight:700;background:var(--card)}.wt tr.lv1 td.nm{padding-left:30px}.wt tr.lv2 td.nm{padding-left:54px;font-size:12.5px}
+.wt tr.lv1 td{background:rgba(59,130,246,.04)}.wt tr.lv2 td{background:rgba(59,130,246,.08);font-size:12.5px}
+.wt tr[data-wx]{cursor:pointer}.wt tr[data-wx]:hover td{background:rgba(59,130,246,.12)}
+.wt .car{display:inline-block;width:14px;color:var(--b);font-size:11px;transition:transform .15s}.wt .car.op{transform:rotate(90deg)}
+.wt .pb{position:relative;height:16px;min-width:110px;background:rgba(148,163,184,.18);border-radius:4px;overflow:hidden}
+.wt .pb i{position:absolute;left:0;top:0;bottom:0;border-radius:4px}.wt .pb .nd{position:absolute;top:-2px;bottom:-2px;width:2px;background:#334155;opacity:.55}
+.wt .pb b{position:absolute;right:6px;top:0;font-size:11.5px;line-height:16px}
+.wt td.wc{text-align:center;font-size:12px;font-weight:700;border-radius:4px;padding:3px 4px}.wt td.wc.sel{outline:2px solid var(--b);outline-offset:-2px}
+.wkpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:10px 0 14px}
+@media(max-width:760px){.wkpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .chip{display:inline-block;border-radius:6px;padding:1px 7px;font-weight:700}
 .chip.g{background:#D1FAE5;color:#047857}.chip.y{background:#FEF3C7;color:#B45309}.chip.r{background:#FEE2E2;color:#B91C1C}
 tr.top td{background:#F0FDF4}tr.bot td{background:#FEF2F2}
@@ -290,7 +300,7 @@ function appCopy(){const L=window.__app||[];const p1=x=>isFinite(x)?(x*100).toFi
 function render(){syncChrome();const rs=filtered();
   if(!rs.length&&S.tab!=='app'){$('#out').innerHTML='<div class="card empty">ไม่มีข้อมูลตามตัวกรองนี้ — ลองกด Clear Filters</div>';return}
   $('#mlab').style.display=S.tab==='daily'?'':'none';
-  $('#out').innerHTML=({daily:vDaily,overview:vOverview,brand:vBrand,model:vModel,rank:vRank,stock:vStock,app:vApp,week:rs=>w4w(rs)||'<div class="card empty">ยังไม่มีข้อมูลรายสัปดาห์ — รอรอบอัปเดตถัดไป</div>'})[S.tab](rs);if(S.tab==='daily')drawDaily()}
+  $('#out').innerHTML=({daily:vDaily,overview:vOverview,brand:vBrand,model:vModel,rank:vRank,stock:vStock,app:vApp,week:vWeek})[S.tab](rs);if(S.tab==='daily')drawDaily()}
 function onOut(e){
   if(S.tab==='stock'&&stockClick(e))return;
   const t=e.target;let b;
@@ -300,6 +310,12 @@ function onOut(e){
   else if(b=t.closest('[data-w4v]')){S.w4v=b.dataset.w4v;render()}
   else if(b=t.closest('[data-w4s]')){S.w4s=b.dataset.w4s;render()}
   else if(t.closest('#w4x'))w4copy();
+  else if(b=t.closest('[data-wview]')){S.wview=b.dataset.wview;render()}
+  else if(b=t.closest('[data-wk]')){S.wk=b.dataset.wk==='m'?'m':+b.dataset.wk;render()}
+  else if(b=t.closest('[data-wso]')){S.wsort=b.dataset.wso;render()}
+  else if(b=t.closest('tr[data-wx]')){const k=b.dataset.wx;S.wexp=S.wexp||new Set();if(S.wexp.has(k))S.wexp.delete(k);else S.wexp.add(k);render()}
+  else if(b=t.closest('[data-wexp]')){const m=b.dataset.wexp,N=window.__wt&&window.__wt.N;S.wexp=new Set();if(N&&m!=='none')for(const [a,na] of Object.entries(N.root.c)){S.wexp.add('|'+a);if(m==='all')for(const bb of Object.keys(na.c))S.wexp.add('|'+a+'|'+bb)}render()}
+  else if(t.closest('#wtx'))wtCopy();
   else if(t.closest('#appx'))appCopy();
   else if(t.closest('#w8cap'))w8cap();
   else if(b=t.closest('[data-ns]')){S.ns=b.dataset.ns;render()}
@@ -427,6 +443,49 @@ function w4w(rs){const lv=S.w4v||'area',cw=weekOf(D.day),W=D.weeks.length;
   <tr>${D.weeks.map(()=>`<th style="${bl}">Target</th><th>Actual</th><th>%Ach</th>`).join('')}<th style="${bl}">Target</th><th>Actual</th><th>%Ach</th></tr></thead>
   <tbody>${L.map(x=>`<tr><td class="stk tl">${esc(x.n)}</td>${hasSub?`<td class="tl" style="font-size:12px;color:var(--mut)">${esc(x.sub)}</td>`:''}${cells(x)}${tot(x)}</tr>`).join('')}</tbody>
   <tfoot><tr><td class="stk tl">TOTAL</td>${hasSub?'<td></td>':''}${cells(TT)}${tot(TT)}</tr></tfoot></table></div></section>`}
+/* ---------- Week drill-down (Area › Brand › Model) ---------- */
+function wTree(rs){if(!rs.length||!rs[0].wk)return '';const W=D.weeks.length,cw=weekOf(D.day);if(S.wk===undefined)S.wk=cw;const sel=S.wk,EX=S.wexp||(S.wexp=new Set());
+  const z=()=>({t:Array(W).fill(0),a:Array(W).fill(0),c:{}}),N={root:z()};
+  for(const r of rs){const ph=PHA(r.md.brand),path=[r.s.area,r.md.brand,r.md.name];let o=N.root;const nodes=[o];
+    for(const k of path){o=o.c[k]||(o.c[k]=z());nodes.push(o)}
+    for(let w=0;w<W;w++){const t=r.tq*ph[w],a=r.wk[w]||0;for(const n of nodes){n.t[w]+=t;n.a[w]+=a}}}
+  const sum=x=>x.reduce((p,c)=>p+c,0),T=n=>sel==='m'?sum(n.t):n.t[sel],A=n=>sel==='m'?sum(n.a):n.a[sel];
+  const need=w=>w<cw?1:w>cw?0:(D.day-D.weeks[w][0]+1)/(D.weeks[w][1]-D.weeks[w][0]+1);
+  const col=(x,nd)=>!isFinite(x)?'var(--mut)':x>=nd?'var(--g)':x>=nd*.8?'#F59E0B':'var(--r2)';
+  const bg=(x,nd)=>!isFinite(x)?'transparent':x>=nd?'rgba(16,185,129,.18)':x>=nd*.8?'rgba(245,158,11,.2)':'rgba(248,113,113,.2)';
+  const v=x=>Math.abs(x)>=10000?(x/1000).toFixed(1)+'K':fmt(Math.round(x));
+  const sk=S.wsort||'ach',ord=o=>Object.entries(o.c).sort(sk==='tgt'?(a,b)=>T(b[1])-T(a[1]):(a,b)=>{const x=T(a[1])?A(a[1])/T(a[1]):-1,y=T(b[1])?A(b[1])/T(b[1]):-1;return y-x||T(b[1])-T(a[1])});
+  const ndM=n=>{const st=sum(n.t);return st?D.weeks.reduce((p,_,w)=>p+n.t[w]*need(w),0)/st:0},ndN=n=>sel==='m'?ndM(n):need(sel),future=sel!=='m'&&sel>cw;
+  const row=(n,name,lv,key,sub)=>{const nd0=ndN(n),t=T(n),a=A(n),x=t?a/t:NaN,kids=lv<2&&Object.keys(n.c).length,op=EX.has(key);
+    return `<tr class="lv${lv}" ${kids?`data-wx="${esc(key)}"`:''}><td class="stk tl nm">${kids?`<span class="car ${op?'op':''}">▶</span>`:'<span class="car"></span>'}${esc(name)}${sub?` <small style="color:var(--mut);font-weight:500">${sub}</small>`:''}</td>
+    <td class="num">${v(t)}</td><td class="num"><b>${future?'–':v(a)}</b></td>
+    <td>${future?'<span style="color:var(--mut)">ยังไม่ถึง</span>':`<div class="pb"><i style="width:${Math.min(100,(x||0)/1.2*100)}%;background:${col(x,nd0)}"></i><span class="nd" style="left:${Math.min(100,nd0/1.2*100)}%"></span><b style="color:${x>=.5?'#0F172A':'inherit'}">${pct(x)}</b></div>`}</td>
+    <td class="num" style="color:${a-t*nd0>=0?'var(--g)':'var(--r2)'}">${future?'–':(a-t*nd0>=0?'+':'')+v(a-t*nd0)}</td>
+    ${D.weeks.map((_,w)=>{const tt=n.t[w],aa=n.a[w],xx=tt?aa/tt:NaN;return `<td class="wc ${sel===w?'sel':''}" style="background:${w>cw?'transparent':bg(xx,need(w))};color:${w>cw?'var(--mut)':col(xx,need(w))}">${w>cw?'–':pct(xx,0)}</td>`}).join('')}
+    <td class="wc ${sel==='m'?'sel':''}" style="background:${bg(sum(n.t)?sum(n.a)/sum(n.t):NaN,ndM(n))};color:${col(sum(n.t)?sum(n.a)/sum(n.t):NaN,ndM(n))}">${pct(sum(n.t)?sum(n.a)/sum(n.t):NaN,0)}</td></tr>`};
+  const out=[];const walk=(n,lv,pre)=>{for(const [k,c] of ord(n)){const key=pre+'|'+k;out.push(row(c,k,lv,key,lv===0?'':''));if(lv<2&&EX.has(key))walk(c,lv+1,key)}};walk(N.root,0,'');
+  const R=N.root,tR=T(R),aR=A(R),xR=tR?aR/tR:NaN,nd0=ndN(R);window.__wt={N,sel};
+  const wl=w=>w==='m'?'ทั้งเดือน':`Week ${w+1}`,wr=w=>w==='m'?`1–${D.days}`:`${D.weeks[w][0]}–${D.weeks[w][1]}`;
+  const F=S.f,scope=[F.zone,F.area,F.brand,F.model].filter(Boolean).join(' · ');
+  return `<section class="card"><div class="th"><div><h2>Target 8779 vs Actual · ${wl(sel)} <small style="font-size:13px;color:var(--mut)">(${wr(sel)} ${new Date(D.asof+'T00:00:00').toLocaleDateString('en-GB',{month:'short'})})</small></h2>
+  <div class="note">${esc(S.grp==='ALL'?'ทุก Category':gName())}${scope?' · '+esc(scope):''} · หน่วยเครื่อง · <b>กดที่ชื่อ Area เพื่อดู Brand · กดที่ Brand เพื่อดู Model</b> · เส้นดำในแถบ = จุดที่ควรถึง ณ วันนี้ · Gap = Actual − เป้าที่ควรถึง ณ วันนี้</div></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><div class="seg">${[...D.weeks.map((_,w)=>w),'m'].map(w=>`<button data-wk="${w}" class="${sel===w?'on':''}">${wl(w)}${w===cw?' •':''}</button>`).join('')}</div></div></div>
+  <section class="wkpis">
+   <div class="card kpi" style="--c:#475569"><div class="kl">TARGET ${wl(sel).toUpperCase()}</div><div class="kv num">${fmt(Math.round(tR))}</div><div class="ks">ควรถึง ณ วันนี้ ${fmt(Math.round(tR*nd0))}</div></div>
+   <div class="card kpi" style="--c:#3B82F6"><div class="kl">ACTUAL</div><div class="kv num">${future?'–':fmt(aR)}</div><div class="ks">${sel===cw?`ผ่านไป ${D.day-D.weeks[cw][0]+1}/${D.weeks[cw][1]-D.weeks[cw][0]+1} วัน`:sel==='m'?`ถึงวันที่ ${D.day}`:sel<cw?'จบสัปดาห์แล้ว':'ยังไม่ถึง'}</div></div>
+   <div class="card kpi" style="--c:${col(xR,nd0)}"><div class="kl">%ACH</div><div class="kv num" style="color:${col(xR,nd0)}">${future?'–':pct(xR)}</div><div class="ks">เทียบเป้าที่ควรถึง ${pct(nd0,0)}</div></div>
+   <div class="card kpi" style="--c:#F59E0B"><div class="kl">ขาด / เกิน</div><div class="kv num" style="color:${aR-tR*nd0>=0?'var(--g)':'var(--r2)'}">${future?'–':(aR-tR*nd0>=0?'+':'')+fmt(Math.round(aR-tR*nd0))}</div><div class="ks">ต้องขายอีก ${fmt(Math.max(0,Math.round(tR-aR)))} เครื่องให้ครบ ${wl(sel)}</div></div></section>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px"><div class="seg">${[['ach','เรียง %Ach'],['tgt','เรียง Target']].map(([k,l])=>`<button data-wso="${k}" class="${sk===k?'on':''}">${l}</button>`).join('')}</div><button class="btn" data-wexp="area">ขยาย Area ทั้งหมด</button><button class="btn" data-wexp="all">ขยายถึง Model</button><button class="btn" data-wexp="none">ยุบทั้งหมด</button><button class="btn blue" id="wtx">คัดลอกไป Excel</button></div>
+  <div class="tw" style="max-height:720px"><table class="wt"><thead><tr><th class="stk" style="text-align:left;min-width:260px">Area › Brand › Model</th><th>Target</th><th>Actual</th><th style="min-width:130px">%Ach</th><th>Gap</th>${D.weeks.map((_,w)=>`<th style="text-align:center">W${w+1}</th>`).join('')}<th style="text-align:center">เดือน</th></tr></thead>
+  <tbody>${out.join('')}</tbody><tfoot>${row(R,'TOTAL',0,'#total','').replace(/data-wx="[^"]*"/,'').replace('<span class="car ">▶</span>','<span class="car"></span>').replace('<span class="car op">▶</span>','<span class="car"></span>')}</tfoot></table></div></section>`}
+function wtCopy(){const {N,sel}=window.__wt||{};if(!N)return;const W=D.weeks.length,sum=x=>x.reduce((p,c)=>p+c,0),p1=x=>isFinite(x)?(x*100).toFixed(1)+'%':'';
+  const L=[['Area','Brand','Model',...D.weeks.flatMap((_,w)=>['W'+(w+1)+' Target','W'+(w+1)+' Actual','W'+(w+1)+' %Ach']),'Month Target','Month Actual','Month %Ach'].join('\t')];
+  const cw=weekOf(D.day),line=(p,n)=>[...p,...D.weeks.flatMap((_,w)=>[Math.round(n.t[w]),w>cw?'':n.a[w],w>cw?'':p1(n.t[w]?n.a[w]/n.t[w]:NaN)]),Math.round(sum(n.t)),sum(n.a),p1(sum(n.t)?sum(n.a)/sum(n.t):NaN)].join('\t');
+  for(const [a,na] of Object.entries(N.root.c)){L.push(line([a,'',''],na));for(const [b,nb] of Object.entries(na.c)){L.push(line([a,b,''],nb));for(const [m,nm] of Object.entries(nb.c))L.push(line([a,b,m],nm))}}
+  navigator.clipboard.writeText(L.join('\n')).then(()=>toast('คัดลอกแล้ว (Area / Brand / Model ครบทุกระดับ)'),()=>toast('คัดลอกไม่สำเร็จ'))}
+function vWeek(rs){const mode=S.wview||'tree';
+  return `<section class="card" style="padding:10px 14px"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><b>มุมมอง</b><div class="seg">${[['tree','Drill-down Area › Brand › Model'],['full','ตารางเต็ม 4 Week']].map(([k,l])=>`<button data-wview="${k}" class="${mode===k?'on':''}">${l}</button>`).join('')}</div></div></section>`+
+  ((mode==='tree'?wTree(rs):w4w(rs))||'<div class="card empty">ยังไม่มีข้อมูลรายสัปดาห์ — รอรอบอัปเดตถัดไป</div>')}
 function w4copy(){const {L,lab}=window.__w4||{L:[]},cw=weekOf(D.day);const p1=x=>isFinite(x)?(x*100).toFixed(1)+'%':'';
   const H=[lab||'Name','Area / Brand',...D.weeks.flatMap((_,w)=>['W'+(w+1)+' Target','W'+(w+1)+' Actual','W'+(w+1)+' %Ach']),'Month Target','Month Actual','Month %Ach'];
   const T=[H.join('\t'),...L.map(x=>[x.n,x.sub||'',...D.weeks.flatMap((_,w)=>[Math.round(x.t[w]),w>cw?'':x.a[w],w>cw?'':p1(x.t[w]?x.a[w]/x.t[w]:NaN)]),Math.round(x.T),x.A,p1(x.T?x.A/x.T:NaN)].join('\t'))];
