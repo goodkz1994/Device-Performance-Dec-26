@@ -64,8 +64,8 @@ def kidx(k):
     k = int(k)
     return k if k >= 0 else other_key('H/S,OTHER')
 
-COLS = ['s','m','tq','tn','pc','as','aq','an','dq','dn','nq','nn','lq','ln','sq','sn','l4q','l4n']
-R = collections.defaultdict(lambda: [0.0] * 16)
+COLS = ['s','m','tq','tn','pc','as','aq','an','dq','dn','nq','nn','lq','ln','sq','sn','l4q','l4n','w1','w2','w3','w4']
+R = collections.defaultdict(lambda: [0.0] * 20)
 for shop, sm, tq, tn, pc, ass in T['rows']:
     a = R[(shop, keys.index(sm))]; a[0] += tq; a[1] += tn; a[2] = max(a[2], pc); a[3] = max(a[3], ass)
 for shop, k, nq, nn in load('history/nov_by_key.json')['rows']:
@@ -76,11 +76,12 @@ for l in lines:
     a = l.split('|')
     if a[0] == 'S':
         for e in a[2].split(','):
-            k, *v = e.split('~'); v = [float(x) for x in v]
+            k, *v = e.split('~'); v = [float(x) for x in v]; v += [0.0] * (12 - len(v))
             if a[1] not in sidx: out_sh['sale'] += v[0]; continue
             r = R[(a[1], kidx(k))]
             r[4] += v[0]; r[5] += v[1]; r[6] += v[2]; r[7] += v[3]; r[10] += v[4]; r[11] += v[5]
-            if len(v) >= 8: r[14] += v[6]; r[15] += v[7]
+            r[14] += v[6]; r[15] += v[7]
+            for i in range(4): r[16 + i] += v[8 + i]
     elif a[0] == 'K':
         for e in a[2].split(','):
             k, q, sv = e.split('~')
