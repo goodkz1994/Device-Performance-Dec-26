@@ -64,24 +64,24 @@ def kidx(k):
     k = int(k)
     return k if k >= 0 else other_key('H/S,OTHER')
 
-COLS = ['s','m','tq','tn','pc','as','aq','an','dq','dn','nq','nn','lq','ln','sq','sn','l4q','l4n','w1','w2','w3','w4']
-R = collections.defaultdict(lambda: [0.0] * 20)
+COLS = ['s','m','tq','tn','pc','as','aq','an','dq','dn','nq','nn','lq','ln','sq','sn','l4q','l4n','w1','w2','w3','w4','n1','n2','n3','n4']
+R = collections.defaultdict(lambda: [0.0] * 24)
 for shop, sm, tq, tn, pc, ass in T['rows']:
     a = R[(shop, keys.index(sm))]; a[0] += tq; a[1] += tn; a[2] = max(a[2], pc); a[3] = max(a[3], ass)
 for shop, k, nq, nn in load('history/nov_by_key.json')['rows']:
     if shop in sidx: a = R[(shop, k)]; a[8] += nq; a[9] += nn
-daily = {}
+daily = {}; dailyN = {}
 out_sh = collections.Counter()
 for l in lines:
     a = l.split('|')
     if a[0] == 'S':
         for e in a[2].split(','):
-            k, *v = e.split('~'); v = [float(x) for x in v]; v += [0.0] * (12 - len(v))
+            k, *v = e.split('~'); v = [float(x) for x in v]; v += [0.0] * (16 - len(v))
             if a[1] not in sidx: out_sh['sale'] += v[0]; continue
             r = R[(a[1], kidx(k))]
             r[4] += v[0]; r[5] += v[1]; r[6] += v[2]; r[7] += v[3]; r[10] += v[4]; r[11] += v[5]
             r[14] += v[6]; r[15] += v[7]
-            for i in range(4): r[16 + i] += v[8 + i]
+            for i in range(4): r[16 + i] += v[8 + i]; r[20 + i] += v[12 + i]
     elif a[0] == 'K':
         for e in a[2].split(','):
             k, q, sv = e.split('~')
@@ -90,11 +90,22 @@ for l in lines:
     elif a[0] == 'D':
         v = [int(x) if x else 0 for x in a[3].split('.')] if len(a) > 3 else []
         daily[(a[1], a[2])] = v + [0] * (asd.day - len(v))
+    elif a[0] == 'E':
+        v = [int(x) if x else 0 for x in a[3].split('.')] if len(a) > 3 else []
+        dailyN[(a[1], a[2])] = v + [0] * (asd.day - len(v))
 
 H = load('history/daily_oct_nov.json'); nh = H['n']
 cube = {(s, b): v[:nh] + [0] * asd.day for s, b, v in H['rows']}
 for k, v in daily.items():
     cube.setdefault(k, [0] * (nh + asd.day))[nh:nh + asd.day] = v[:asd.day]
+cubeN = None
+if os.path.exists(os.path.join(P, 'history/daily_oct_nov_net.json')):
+    HN = load('history/daily_oct_nov_net.json'); assert HN['start'] == H['start'] and HN['n'] == nh
+    hn = {(s, b): v for s, b, v in HN['rows']}
+    cubeN = {k: (hn.get(k, [0] * nh)[:nh] + [0] * asd.day) for k in cube}
+    for k, v in hn.items(): cubeN.setdefault(k, v[:nh] + [0] * asd.day); cube.setdefault(k, [0] * (nh + asd.day))
+    for k, v in dailyN.items():
+        cube.setdefault(k, [0] * (nh + asd.day)); cubeN.setdefault(k, [0] * (nh + asd.day))[nh:nh + asd.day] = v[:asd.day]
 
 sm = T['submodels']
 models = []
@@ -110,7 +121,8 @@ out = dict(asof=asof, day=asd.day, days=days_in_month, month=asd.strftime('%b %Y
            shops=shops, models=models, cols=COLS, rows=rows,
            sku={'areas': json.load(open(os.path.join(P, 'shops.json'), encoding='utf-8'))['areas'],
                 'items': [[c, SKUD.get(c, ''), kidx('c' + c) if pmap.get(c[4:]) is None else (pmap[c[4:]] if pmap[c[4:]] >= 0 else -1), SKUX[c], SKUY[c]] for c in SKUD]},
-           daily={'start': H['start'], 'n': nh + asd.day, 'rows': [[sidx[s], b, v] for (s, b), v in cube.items() if s in sidx]},
+           daily=dict({'start': H['start'], 'n': nh + asd.day, 'rows': [[sidx[s], b, v] for (s, b), v in cube.items() if s in sidx]},
+                      **({'net': [cubeN.get((s, b), [0] * (nh + asd.day)) for (s, b), v in cube.items() if s in sidx], 'netUnit': 100} if cubeN else {})),
            src={'target': T['source'],
                 'sale': f'TSM Inventory · Daily Sales Report (บ.ไวร์เออ แอนด์ ไวร์เลส) 1–{asd.day} {asd.strftime("%b")} {asd.year} ถึงบิล {lastbill} · H/S + IPAD · พ.ย. จากไฟล์ประวัติ',
                 'stock': f'Stock Balance Summary By Product (Retail) ณ {asd.day} {asd.strftime("%b")} {asd.year} · ไม่รวมเครื่อง DEMO',

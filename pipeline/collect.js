@@ -6,8 +6,10 @@
      __dv.chunk(0) ... chunk(n-1) // each returns ['#P<i>', lines..., '#END', padding...]  (padding makes the tool persist the output to a file)
    Output lines (joined by ';' inside strings):
      M|asof|lastbill|monthStart
-     S|shop|key~aq~an~dq~dn~lq~ln~l4q~l4n~w1~w2~w3~w4,...  (l4 = last 28 days incl. today; wN = qty in 8779 week N of this month; trailing zeros dropped)   key = prodmap index, or c<code> for products not in prodmap
+     S|shop|key~aq~an~dq~dn~lq~ln~l4q~l4n~w1~w2~w3~w4~n1~n2~n3~n4,...  (l4 = last 28 days incl. today; wN/nN = qty/net in 8779 week N of this month; trailing zeros dropped)   key = prodmap index, or c<code> for products not in prodmap
      D|shop|brand|q1.q2....          daily qty for days 1..today of the month
+     E|shop|brand|n1.n2....          daily net amount in hundreds of baht (rounded)
+   __dv.hist('2026-11') -> same packing, D and E lines only for that whole month (one-time history)
      K|shop|key~sq~sv,...            stock (net balance) excluding DEMO, shops 801xxxxx
      U|code|description              products not in prodmap (sales or stock)
      P|code|description              every SKU with stock or sales (MAT level)
@@ -42,18 +44,18 @@ window.__dv=(function(){
     const base=templateUrl();
     const u=new URL(base);u.searchParams.set('report','daily_sales');u.searchParams.set('company','1003');u.searchParams.set('date_from',ddmmyyyy(from));u.searchParams.set('date_to',ddmmyyyy(today));u.searchParams.set('csv','1');
     const R=parse(await (await fetch(u.toString(),{credentials:'include'})).text());const H=R.shift();const ix=n=>H.indexOf(n);
-    const S={},Dc={},U={},LWB=[];let last='00:00',n=0;
+    const S={},Dc={},Dn={},U={},LWB=[];let last='00:00',n=0;
     const keyOf=(code,d)=>{const k=MAP[code.slice(4)];if(k===undefined){U[code]=d;return 'c'+code}return k};
     for(const x of R){if(x.length<H.length)continue;const d=x[ix('DESCRIPTION')];if(!isDev(d)||/\b(DEMO|DM)\b/i.test(d))continue;const b=billParse(x[ix('BILL_DATE')]);if(!b)continue;
       const sg=x[ix('ORDER_STATUS')]==='CreditNote'?-1:1;const q=sg*(+x[ix('QTY')]),v=sg*(+x[ix('NET_AMOUNT')]);const shop=x[ix('SHOP_CODE')];const code=x[ix('PRODUCT_CODE')];
       const isM=b.d>=ms&&b.d<=today,isT=ymd(b.d)===ymd(today),isL=ymd(b.d)===ymd(lw),is4=b.d>=l4&&b.d<=today;
       if(!isM&&!isL&&!is4)continue;const k=keyOf(code,d);
-      const sk=shop+'|'+k;const a=S[sk]||(S[sk]=[0,0,0,0,0,0,0,0,0,0,0,0]);if(is4){a[6]+=q;a[7]+=v}
+      const sk=shop+'|'+k;const a=S[sk]||(S[sk]=new Array(16).fill(0));if(is4){a[6]+=q;a[7]+=v}
       if(is4||isM){const xa=xk(code,shop);if(xa){XP[code]=d;if(is4)xa[4]+=q;if(isM){xa[2]+=q;xa[3]+=v}}const ya=yk(code,shop);if(ya){if(isM)ya[1]+=q;if(is4)ya[2]+=q}}
       if(isL)LWB.push([shop,k,q,v,b.hm]);
-      if(!isM)continue;n++;a[0]+=q;a[1]+=v;{const dd=b.d.getDate();a[dd<=8?8:dd<=15?9:dd<=22?10:11]+=q}if(isT){a[2]+=q;a[3]+=v;if(b.hm>last)last=b.hm}
-      const dk=shop+'|'+brand(d);const c=Dc[dk]||(Dc[dk]=new Array(nd).fill(0));c[b.d.getDate()-1]+=q}
-    for(const [shop,k,q,v,hm] of LWB){if(hm>last)continue;const sk=shop+'|'+k;const a=S[sk]||(S[sk]=[0,0,0,0,0,0,0,0,0,0,0,0]);a[4]+=q;a[5]+=v}
+      if(!isM)continue;n++;a[0]+=q;a[1]+=v;{const dd=b.d.getDate(),wi=dd<=8?0:dd<=15?1:dd<=22?2:3;a[8+wi]+=q;a[12+wi]+=v}if(isT){a[2]+=q;a[3]+=v;if(b.hm>last)last=b.hm}
+      const dk=shop+'|'+brand(d);const c=Dc[dk]||(Dc[dk]=new Array(nd).fill(0));c[b.d.getDate()-1]+=q;const cn=Dn[dk]||(Dn[dk]=new Array(nd).fill(0));cn[b.d.getDate()-1]+=v}
+    for(const [shop,k,q,v,hm] of LWB){if(hm>last)continue;const sk=shop+'|'+k;const a=S[sk]||(S[sk]=new Array(16).fill(0));a[4]+=q;a[5]+=v}
     // stock
     const su=new URL(base);for(const k of [...su.searchParams.keys()])su.searchParams.delete(k);
     for(const [k,v] of Object.entries({report:'stock_balance_summary_by_product_report',category:'All',product:'All',shop:'All',shop_name:'',price:'>=0',qty:'>0',user:base.searchParams.get('user')||'',csv:'1'}))su.searchParams.set(k,v);
@@ -65,6 +67,7 @@ window.__dv=(function(){
       for(const [sh,arr] of Object.entries(by))for(let i=0;i<arr.length;i+=25)lines.push(tag+'|'+sh+'|'+arr.slice(i,i+25).join(','))};
     grp(S,'S');
     for(const [k,a] of Object.entries(Dc))lines.push('D|'+k+'|'+a.map(v=>v||'').join('.').replace(/\.+$/,''));
+    for(const [k,a] of Object.entries(Dn))lines.push('E|'+k+'|'+a.map(v=>Math.round(v/100)||'').join('.').replace(/\.+$/,''));
     grp(K,'K');
     for(const [c,d] of Object.entries(U))lines.push('U|'+c+'|'+d.replace(/[;|"]/g,' '));
     {const by={};for(const [k,a] of Object.entries(X)){const [c,ar]=k.split('|');(by[c]=by[c]||[]).push(ar+'~'+a.map(Math.round).join('~'))}
@@ -79,6 +82,17 @@ window.__dv=(function(){
   }
   const PAD=Array.from({length:60},(_,i)=>'filler line number '+i+' '+'lorem ipsum dolor sit amet '.repeat(30));
   function chunk(i){if(!OUT)throw new Error('run() first');return ['#P'+i,...OUT[i],'#END',...PAD]}
-  return {run,chunk};
+  async function hist(ym){const [y,m]=ym.split('-').map(Number);const first=new Date(y,m-1,1),last=new Date(y,m,0),nd=last.getDate();
+    const base=templateUrl();const u=new URL(base);u.searchParams.set('report','daily_sales');u.searchParams.set('company','1003');u.searchParams.set('date_from',ddmmyyyy(first));u.searchParams.set('date_to',ddmmyyyy(last));u.searchParams.set('csv','1');
+    const R=parse(await (await fetch(u.toString(),{credentials:'include'})).text());const H=R.shift();const ix=n=>H.indexOf(n);const Dc={},Dn={};let n=0,tq=0,tv=0;
+    for(const x of R){if(x.length<H.length)continue;const d=x[ix('DESCRIPTION')];if(!isDev(d)||/\b(DEMO|DM)\b/i.test(d))continue;const b=billParse(x[ix('BILL_DATE')]);if(!b||b.d<first||b.d>last)continue;
+      const sg=x[ix('ORDER_STATUS')]==='CreditNote'?-1:1;const q=sg*(+x[ix('QTY')]),v=sg*(+x[ix('NET_AMOUNT')]);const dk=x[ix('SHOP_CODE')]+'|'+brand(d);n++;tq+=q;tv+=v;
+      const c=Dc[dk]||(Dc[dk]=new Array(nd).fill(0));c[b.d.getDate()-1]+=q;const cn=Dn[dk]||(Dn[dk]=new Array(nd).fill(0));cn[b.d.getDate()-1]+=v}
+    const lines=['H|'+ym+'|'+nd];for(const [k,a] of Object.entries(Dc))lines.push('D|'+k+'|'+a.map(v=>v||'').join('.').replace(/\.+$/,''));
+    for(const [k,a] of Object.entries(Dn))lines.push('E|'+k+'|'+a.map(v=>Math.round(v/100)||'').join('.').replace(/\.+$/,''));
+    const strs=[];let cur='';for(const l of lines){if(cur&&cur.length+l.length+1>800){strs.push(cur);cur=''}cur+=(cur?';':'')+l}if(cur)strs.push(cur);
+    const chunks=[];let c=[],len=0;for(const s of strs){if(len+s.length>40000){chunks.push(c);c=[];len=0}c.push(s);len+=s.length+8}chunks.push(c);OUT=chunks;
+    return {ym,rows:n,qty:tq,net:Math.round(tv),lines:lines.length,chunks:chunks.length}}
+  return {run,chunk,hist};
 })();
 'collector ready';
