@@ -64,7 +64,7 @@ window.__dv=(function(){
       if(/\b(DEMO|DM)\b/i.test(d))continue;const k=keyOf(f[2],d);if(k===-1)continue;{const xa=xk(f[2],f[0]);if(xa){XP[f[2]]=d;xa[0]+=q;xa[1]+=q*(+f[5]||0);xa[5]+=1}const ya=yk(f[2],f[0]);if(ya)ya[0]+=q}const kk=f[0]+'|'+k;const a=K[kk]||(K[kk]=[0,0]);a[0]+=q;a[1]+=q*(+f[5]||0)}
     const lines=['M|'+ymd(today)+'|'+last+'|'+ymd(ms)];
     const grp=(obj,tag)=>{const by={};for(const [k,a] of Object.entries(obj)){const [sh,kk]=k.split('|');(by[sh]=by[sh]||[]).push(kk+'~'+(tag==='S'?a.map(Math.round).join('~').replace(/(~0)+$/,''):a.map(Math.round).join('~')))}
-      for(const [sh,arr] of Object.entries(by))for(let i=0;i<arr.length;i+=25)lines.push(tag+'|'+sh+'|'+arr.slice(i,i+25).join(','))};
+      const per=tag==='S'?10:25;for(const [sh,arr] of Object.entries(by))for(let i=0;i<arr.length;i+=per)lines.push(tag+'|'+sh+'|'+arr.slice(i,i+per).join(','))};
     grp(S,'S');
     for(const [k,a] of Object.entries(Dc))lines.push('D|'+k+'|'+a.map(v=>v||'').join('.').replace(/\.+$/,''));
     for(const [k,a] of Object.entries(Dn))lines.push('E|'+k+'|'+a.map(v=>Math.round(v/100)||'').join('.').replace(/\.+$/,''));
