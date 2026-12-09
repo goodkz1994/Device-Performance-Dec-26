@@ -22,7 +22,7 @@ for f in sys.argv[1:]:
         pass
     if '#END' not in raw: sys.exit(f'chunk file {f} has no #END marker (truncated?)')
     text += raw.split('#END')[0] + '\n'
-lines = re.findall(r'(?:(?<=[;"\n])|^)([MSDEKUPXY]\|[^;"\n]*)', text)
+lines = re.findall(r'(?:(?<=[;"\n])|^)([MSDEKUPXYZN]\|[^;"\n]*)', text)
 if not lines: sys.exit('no collector lines found')
 
 T = load('target.json'); PM = load('prodmap.json'); PH = load('phasing.json')
@@ -70,7 +70,7 @@ for shop, sm, tq, tn, pc, ass in T['rows']:
     a = R[(shop, keys.index(sm))]; a[0] += tq; a[1] += tn; a[2] = max(a[2], pc); a[3] = max(a[3], ass)
 for shop, k, nq, nn in load('history/nov_by_key.json')['rows']:
     if shop in sidx: a = R[(shop, k)]; a[8] += nq; a[9] += nn
-daily = {}; dailyN = {}
+daily = {}; dailyN = {}; STAFF = collections.defaultdict(lambda: [0] * 11); SNAME = {}
 out_sh = collections.Counter()
 for l in lines:
     a = l.split('|')
@@ -90,6 +90,14 @@ for l in lines:
     elif a[0] == 'D':
         v = [int(x) if x else 0 for x in a[3].split('.')] if len(a) > 3 else []
         daily[(a[1], a[2])] = v + [0] * (asd.day - len(v))
+    elif a[0] == 'Z':
+        for e in a[2].split(','):
+            k, *v = e.split('~'); v = [float(x) for x in v] + [0.0] * (11 - len(v))
+            if a[1] in sidx:
+                z = STAFF[(k, a[1])]
+                for i in range(11): z[i] += v[i]
+    elif a[0] == 'N':
+        SNAME[a[1]] = a[2] if len(a) > 2 else ''
     elif a[0] == 'E':
         v = [int(x) if x else 0 for x in a[3].split('.')] if len(a) > 3 else []
         dailyN[(a[1], a[2])] = v + [0] * (asd.day - len(v))
@@ -121,6 +129,9 @@ out = dict(asof=asof, day=asd.day, days=days_in_month, month=asd.strftime('%b %Y
            shops=shops, models=models, cols=COLS, rows=rows,
            sku={'areas': json.load(open(os.path.join(P, 'shops.json'), encoding='utf-8'))['areas'],
                 'items': [[c, SKUD.get(c, ''), kidx('c' + c) if pmap.get(c[4:]) is None else (pmap[c[4:]] if pmap[c[4:]] >= 0 else -1), SKUX[c], SKUY[c]] for c in SKUD]},
+           staff={'cols': ['code', 'name', 'shop', 'iq', 'in', 'pq', 'pn', 'oq', 'on', 'w1', 'w2', 'w3', 'w4', 'td'],
+                  'rows': [[k, SNAME.get(k, ''), sidx[sh], *[int(round(x)) for x in v]] for (k, sh), v in STAFF.items()],
+                  'apple': (load('apple_staff.json') if os.path.exists(os.path.join(P, 'apple_staff.json')) else [])} if STAFF else None,
            daily=dict({'start': H['start'], 'n': nh + asd.day, 'rows': [[sidx[s], b, v] for (s, b), v in cube.items() if s in sidx]},
                       **({'net': [cubeN.get((s, b), [0] * (nh + asd.day)) for (s, b), v in cube.items() if s in sidx], 'netUnit': 100} if cubeN else {})),
            src={'target': T['source'],

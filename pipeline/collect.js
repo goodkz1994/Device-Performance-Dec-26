@@ -15,6 +15,8 @@
      P|code|description              every SKU with stock or sales (MAT level)
      X|code|area~sq~sv~aq~an~l4q~nShopsWithStock,...   SKU x area (area index from shops.json)
      Y|code|shop5~sq~aq~l4q,...      SKU x shop (shop5 = shop code without leading 801, target shops only)
+     Z|shop|sale~iq~in~pq~pn~oq~on~w1~w2~w3~w4~td,...   MTD device sales per salesperson (i=iPhone p=iPad o=other device; wN = iPhone qty per 8779 week; td = iPhone today)
+     N|sale|name                     salesperson name (SALE_NAME)
 */
 window.__dv=(function(){
   const PAGES='https://goodkz1994.github.io/Device-Performance-Dec-26/pipeline/';
@@ -44,7 +46,7 @@ window.__dv=(function(){
     const base=templateUrl();
     const u=new URL(base);u.searchParams.set('report','daily_sales');u.searchParams.set('company','1003');u.searchParams.set('date_from',ddmmyyyy(from));u.searchParams.set('date_to',ddmmyyyy(today));u.searchParams.set('csv','1');
     const R=parse(await (await fetch(u.toString(),{credentials:'include'})).text());const H=R.shift();const ix=n=>H.indexOf(n);
-    const S={},Dc={},Dn={},U={},LWB=[];let last='00:00',n=0;
+    const S={},Dc={},Dn={},U={},LWB=[],Z={},NM={};let last='00:00',n=0;
     const keyOf=(code,d)=>{const k=MAP[code.slice(4)];if(k===undefined){U[code]=d;return 'c'+code}return k};
     for(const x of R){if(x.length<H.length)continue;const d=x[ix('DESCRIPTION')];if(!isDev(d)||/\b(DEMO|DM)\b/i.test(d))continue;const b=billParse(x[ix('BILL_DATE')]);if(!b)continue;
       const sg=x[ix('ORDER_STATUS')]==='CreditNote'?-1:1;const q=sg*(+x[ix('QTY')]),v=sg*(+x[ix('NET_AMOUNT')]);const shop=x[ix('SHOP_CODE')];const code=x[ix('PRODUCT_CODE')];
@@ -53,7 +55,7 @@ window.__dv=(function(){
       const sk=shop+'|'+k;const a=S[sk]||(S[sk]=new Array(16).fill(0));if(is4){a[6]+=q;a[7]+=v}
       if(is4||isM){const xa=xk(code,shop);if(xa){XP[code]=d;if(is4)xa[4]+=q;if(isM){xa[2]+=q;xa[3]+=v}}const ya=yk(code,shop);if(ya){if(isM)ya[1]+=q;if(is4)ya[2]+=q}}
       if(isL)LWB.push([shop,k,q,v,b.hm]);
-      if(!isM)continue;n++;a[0]+=q;a[1]+=v;{const dd=b.d.getDate(),wi=dd<=8?0:dd<=15?1:dd<=22?2:3;a[8+wi]+=q;a[12+wi]+=v}if(isT){a[2]+=q;a[3]+=v;if(b.hm>last)last=b.hm}
+      if(!isM)continue;n++;a[0]+=q;a[1]+=v;if(SA[shop]!==undefined){const sc=(x[ix('SALE_CODE')]||'').trim()||'-';NM[sc]=(x[ix('SALE_NAME')]||'').trim();const zk=shop+'|'+sc,z=Z[zk]||(Z[zk]=new Array(11).fill(0)),c3=/^H\/S,IPH/.test(d)?0:/^IPAD/.test(d)?2:4;z[c3]+=q;z[c3+1]+=v;if(c3===0){const dd=b.d.getDate();z[dd<=8?6:dd<=15?7:dd<=22?8:9]+=q;if(isT)z[10]+=q}}{const dd=b.d.getDate(),wi=dd<=8?0:dd<=15?1:dd<=22?2:3;a[8+wi]+=q;a[12+wi]+=v}if(isT){a[2]+=q;a[3]+=v;if(b.hm>last)last=b.hm}
       const dk=shop+'|'+brand(d);const c=Dc[dk]||(Dc[dk]=new Array(nd).fill(0));c[b.d.getDate()-1]+=q;const cn=Dn[dk]||(Dn[dk]=new Array(nd).fill(0));cn[b.d.getDate()-1]+=v}
     for(const [shop,k,q,v,hm] of LWB){if(hm>last)continue;const sk=shop+'|'+k;const a=S[sk]||(S[sk]=new Array(16).fill(0));a[4]+=q;a[5]+=v}
     // stock
@@ -66,6 +68,8 @@ window.__dv=(function(){
     const grp=(obj,tag)=>{const by={};for(const [k,a] of Object.entries(obj)){const [sh,kk]=k.split('|');(by[sh]=by[sh]||[]).push(kk+'~'+(tag==='S'?a.map(Math.round).join('~').replace(/(~0)+$/,''):a.map(Math.round).join('~')))}
       const per=tag==='S'?10:25;for(const [sh,arr] of Object.entries(by))for(let i=0;i<arr.length;i+=per)lines.push(tag+'|'+sh+'|'+arr.slice(i,i+per).join(','))};
     grp(S,'S');
+    {const by={};for(const [k,a] of Object.entries(Z)){const [sh,sc]=k.split('|');(by[sh]=by[sh]||[]).push(sc.replace(/[~,;|]/g,'')+'~'+a.map(Math.round).join('~').replace(/(~0)+$/,''))}for(const [sh,arr] of Object.entries(by))for(let i=0;i<arr.length;i+=12)lines.push('Z|'+sh+'|'+arr.slice(i,i+12).join(','));
+     for(const [c,nm] of Object.entries(NM))lines.push('N|'+c.replace(/[~,;|]/g,'')+'|'+nm.replace(/[;|"]/g,' '))}
     for(const [k,a] of Object.entries(Dc))lines.push('D|'+k+'|'+a.map(v=>v||'').join('.').replace(/\.+$/,''));
     for(const [k,a] of Object.entries(Dn))lines.push('E|'+k+'|'+a.map(v=>Math.round(v/100)||'').join('.').replace(/\.+$/,''));
     grp(K,'K');
