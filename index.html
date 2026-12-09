@@ -169,8 +169,8 @@ textarea{width:100%;min-height:300px;border:1px solid var(--line);border-radius:
 {
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const ICON={week:'<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4M7 13h3M7 17h3M14 13h3M14 17h3"/>',daily:'<path d="M3 17l5-5 4 3 8-8"/><path d="M14 7h6v6"/>',overview:'<path d="M3 3h8v8H3zM13 3h8v5h-8zM13 10h8v11h-8zM3 13h8v8H3z"/>',brand:'<path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9z"/>',model:'<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>',rank:'<path d="M6 20V10M12 20V4M18 20v-7"/>',app:'<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><circle cx="12" cy="9" r="2.2"/><path d="M9 15c.8-1.3 1.8-2 3-2s2.2.7 3 2"/>',stock:'<path d="M3 7l9-4 9 4-9 4z"/><path d="M3 12l9 4 9-4M3 17l9 4 9-4"/>'};
-const TABS=[['overview','Overview Area'],['daily','ALL BRAND · Daily · WoW · MoM'],['week','Target 8779 · Week'],['brand','By Brand'],['model','By Model'],['rank','Shop Ranking'],['stock','Stock vs Sale Out'],['app','iPhone · สาขา APP']];
+const ICON={week:'<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4M7 13h3M7 17h3M14 13h3M14 17h3"/>',daily:'<path d="M3 17l5-5 4 3 8-8"/><path d="M14 7h6v6"/>',overview:'<path d="M3 3h8v8H3zM13 3h8v5h-8zM13 10h8v11h-8zM3 13h8v8H3z"/>',brand:'<path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9z"/>',model:'<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>',rank:'<path d="M6 20V10M12 20V4M18 20v-7"/>',staff:'<circle cx="9" cy="8" r="3.2"/><path d="M3 20c.6-3.4 3-5.5 6-5.5s5.4 2.1 6 5.5"/><circle cx="17" cy="9" r="2.4"/><path d="M16 14.6c2.6.2 4.4 2 5 5.4"/>',app:'<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><circle cx="12" cy="9" r="2.2"/><path d="M9 15c.8-1.3 1.8-2 3-2s2.2.7 3 2"/>',stock:'<path d="M3 7l9-4 9 4-9 4z"/><path d="M3 12l9 4 9-4M3 17l9 4 9-4"/>'};
+const TABS=[['overview','Overview Area'],['daily','ALL BRAND · Daily · WoW · MoM'],['week','Target 8779 · Week'],['brand','By Brand'],['model','By Model'],['rank','Shop Ranking'],['stock','Stock vs Sale Out'],['app','iPhone · สาขา APP'],['staff','Staff Apple']];
 const GRP={ALL:'ALL DEVICE','APPLE IPHONE':'iPhone','APPLE IPAD':'iPad'};let PILLS=[];
 const gOk=md=>S.grp==='ALL'||(S.grp.startsWith('b:')?md.brand===S.grp.slice(2):md.cat===S.grp);
 const gName=()=>S.grp.startsWith('b:')?S.grp.slice(2):(GRP[S.grp]||S.grp);
@@ -303,11 +303,59 @@ function vApp(){const F=S.f,m=S.m,u=U(),v=m==='a'?km:fmt;
 function appCopy(){const L=window.__app||[];const p1=x=>isFinite(x)?(x*100).toFixed(1)+'%':'';const r0=x=>isFinite(x)?Math.round(x):'';
   const T=[['#','Shop','Area','APP','Target','Target to date','Actual','%Ach','Run rate','%RR','Target W','WTD','%RR W','%MoM','%WoW','Today','Stock'].join('\t'),...L.map((x,i)=>[i+1,sn(x.s.name),ar(x.s.area),x.app,r0(x.m.tgt),r0(x.m.ttd),r0(x.m.act),p1(x.m.ach),r0(x.m.rrv),p1(x.m.rr),r0(x.tw),x.wt,p1(x.tw?x.wt/(x.tw*((D.day-D.weeks[weekOf(D.day)][0]+1)/(D.weeks[weekOf(D.day)][1]-D.weeks[weekOf(D.day)][0]+1))):NaN),p1(x.m.mom),p1(x.m.wow),r0(x.m.day),x.m.sq].join('\t'))];
   navigator.clipboard.writeText(T.join('\n')).then(()=>toast('คัดลอกแล้ว — วางใน Excel ได้เลย'),()=>toast('คัดลอกไม่สำเร็จ'))}
+/* ---------- Staff Apple (Champion / Star / RR_ITF) ---------- */
+function vStaff(){const ST=D.staff;if(!ST||!ST.rows)return '<div class="card empty">ยังไม่มีข้อมูลยอดขายรายบุคคล — รอรอบอัปเดตถัดไป</div>';
+  const F=S.f,u=S.m==='a',fv=x=>u?km(x):fmt(Math.round(x)),day=D.day,role=S.strole||'all',sk=S.stsort||'iq',sd=S.stdir||-1;
+  const sOk=x=>x&&(!F.zone||x.zone===F.zone)&&(!F.area||x.area===F.area)&&(!F.type||x.type===F.type)&&(!F.size||x.size===F.size)&&(!F.loc||x.loc===F.loc)&&(!F.shop||x.code===F.shop);
+  const bySC={};SH.forEach((x,i)=>bySC[x.code]=i);
+  const P={},SHT={};for(const r of ST.rows){const [code,nm,si,iq,inn,pq,pn,oq,on,w1,w2,w3,w4,td]=r;const o=P[code]||(P[code]={code,nm,iq:0,in:0,pq:0,pn:0,oq:0,on:0,w:[0,0,0,0],td:0,shops:{}});o.iq+=iq;o.in+=inn;o.pq+=pq;o.pn+=pn;o.oq+=oq;o.on+=on;o.w[0]+=w1;o.w[1]+=w2;o.w[2]+=w3;o.w[3]+=w4;o.td+=td;o.shops[si]=(o.shops[si]||0)+iq;
+    const t=SHT[si]||(SHT[si]={iq:0,in:0,dev:0,sellers:new Set(),iqSellers:new Set()});t.iq+=iq;t.in+=inn;t.dev+=iq+pq+oq;t.sellers.add(code);if(iq>0)t.iqSellers.add(code)}
+  const RL=x=>x==='Apple Champion'?'Champion':x==='Apple Champion + RR_ITF_Apple'?'Champion + RR_ITF':x==='RR_ITF_Apple'?'RR_ITF':x==='Apple Star'?'Star':x;
+  const LIST=ST.apple.map(([code,th,rl,sc,g])=>{const si=bySC[sc],p=P[code]||{iq:0,in:0,pq:0,pn:0,oq:0,on:0,w:[0,0,0,0],td:0,shops:{},nm:''};const t=SHT[si]||{iq:0,in:0};
+    return {code,th,role:RL(rl),g,si,s:SH[si],tsm:p.nm||'',iq:p.iq,in:p.in,pq:p.pq,oq:p.oq,dev:p.iq+p.pq+p.oq,w:p.w,td:p.td,found:!!P[code],other:Object.keys(p.shops).filter(x=>+x!==si&&p.shops[x]>0).map(x=>SH[x]?sn(SH[x].name):'').join(', '),shopIq:t.iq,shopIn:t.in}}).filter(x=>sOk(x.s));
+  const ROLES=['all',...new Set(ST.apple.map(a=>RL(a[2])))];
+  const L=LIST.filter(x=>role==='all'||x.role===role);
+  const val=x=>u?x.in:x.iq;
+  const avg=L.length?L.reduce((s,x)=>s+val(x),0)/L.length:0;
+  for(const x of L){x.pd=val(x)/day;x.idx=avg?val(x)/avg:NaN;x.share=(u?x.shopIn:x.shopIq)?val(x)/(u?x.shopIn:x.shopIq):NaN}
+  const key={iq:x=>val(x),pd:x=>x.pd,idx:x=>x.idx,share:x=>x.share,dev:x=>x.dev,pq:x=>x.pq,oq:x=>x.oq,td:x=>x.td,name:x=>x.th,shop:x=>x.s?x.s.name:'',role:x=>x.role,w1:x=>x.w[0],w2:x=>x.w[1],w3:x=>x.w[2],w4:x=>x.w[3]}[sk]||(x=>val(x));
+  L.sort((a,b)=>{const A=key(a),B=key(b);return typeof A==='string'?sd*-1*String(A).localeCompare(B,'th'):sd*((isFinite(A)?A:-1)-(isFinite(B)?B:-1))});
+  const rk=[...L].sort((a,b)=>val(b)-val(a));rk.forEach((x,i)=>x.rank=i+1);
+  // shop comparison: list staff vs other sellers in same shop
+  const listCodes=new Set(ST.apple.map(a=>a[0]));const SHS={};
+  for(const x of LIST){if(x.si===undefined)continue;const o=SHS[x.si]||(SHS[x.si]={n:0,a:0});o.n++;o.a+=val(x)}
+  const shopRows=Object.entries(SHS).map(([si,o])=>{const t=SHT[si]||{iq:0,in:0,iqSellers:new Set()};const tot=u?t.in:t.iq,others=[...t.iqSellers].filter(c=>!listCodes.has(c)),oa=tot-o.a;return{si,n:o.n,a:o.a,tot,on:others.length,oa,share:tot?o.a/tot:NaN,apl:o.a/o.n,aph:others.length?oa/others.length:NaN}}).sort((a,b)=>b.tot-a.tot);
+  const T=L.reduce((t,x)=>(t.iq+=val(x),t.dev+=x.dev,t.td+=x.td,t.zero+=val(x)<=0?1:0,t),{iq:0,dev:0,td:0,zero:0});
+  const shopsIn=new Set(L.map(x=>x.si)),shopTot=[...shopsIn].reduce((s,si)=>s+((SHT[si]&&(u?SHT[si].in:SHT[si].iq))||0),0);
+  const allIP=ST.rows.reduce((s,r)=>s+(u?r[4]:r[3]),0);
+  const roleSum=ROLES.filter(r=>r!=='all').map(r=>{const X=LIST.filter(x=>x.role===r),n=X.length,a=X.reduce((s,x)=>s+val(x),0);return{r,n,a,avg:n?a/n:0,pd:n?a/n/day:0,dev:X.reduce((s,x)=>s+x.dev,0),zero:X.filter(x=>val(x)<=0).length}});
+  window.__stf=L;
+  const th=(k,l,al)=>`<th data-sts="${k}" style="cursor:pointer;${al?'text-align:left':''}">${l}${sk===k?(sd<0?' ▼':' ▲'):''}</th>`;
+  const ix=x=>!isFinite(x)?'–':`<span class="chip ${x>=1.2?'g':x>=.8?'y':'r'}">${x.toFixed(2)}×</span>`;
+  return `<section class="card"><div class="th"><div><h2>Staff Apple · ยอดขายรายบุคคล Dec 26</h2><div class="note">รายชื่อ Apple Champion / Apple Star / RR_ITF_Apple ${ST.apple.length} คน (ไฟล์ Name List Dec 26) · ยอดจาก TSM Daily Sales ตามรหัสพนักงานขาย (SALE_CODE) 1–${day} ${new Date(D.asof+'T00:00:00').toLocaleDateString('en-GB',{month:'short'})} บิลถึง ${esc(D.lastbill||'')} · ${u?'Net Amount (บาท)':'จำนวนเครื่อง'} · Productivity = iPhone ต่อวัน และ Index เทียบค่าเฉลี่ยของกลุ่มที่เลือก (1.00× = เท่าค่าเฉลี่ย)</div></div>
+   <div style="display:flex;gap:8px;flex-wrap:wrap"><div class="seg">${ROLES.map(r=>`<button data-strole="${esc(r)}" class="${role===r?'on':''}">${r==='all'?'ทุก Role':esc(r)}</button>`).join('')}</div><button class="btn blue" id="stx">คัดลอกไป Excel</button></div></div></section>
+  <section class="kpis">
+   <div class="card kpi" style="--c:#475569"><div class="kl">STAFF ในรายชื่อ</div><div class="kv num">${fmt(L.length)}</div><div class="ks">มียอด iPhone ${L.length-T.zero} คน · ยังไม่มียอด ${T.zero} คน</div></div>
+   <div class="card kpi" style="--c:#3B82F6"><div class="kl">iPHONE ${u?'NET':'ขาย'} (STAFF)</div><div class="kv num">${fv(T.iq)}</div><div class="ks">${pct(allIP?T.iq/allIP:NaN)} ของ iPhone ทั้งหมด · วันนี้ ${fmt(T.td)} เครื่อง</div></div>
+   <div class="card kpi" style="--c:#10B981"><div class="kl">สัดส่วนในสาขาของตัวเอง</div><div class="kv num">${pct(shopTot?T.iq/shopTot:NaN)}</div><div class="ks">ของยอด iPhone ใน ${shopsIn.size} สาขาที่มี Staff</div></div>
+   <div class="card kpi" style="--c:#6366F1"><div class="kl">เฉลี่ย / คน</div><div class="kv num">${fv(avg)}</div><div class="ks">${fv(avg/day)} ต่อวัน · Device รวม ${fmt(Math.round(T.dev/Math.max(1,L.length)))} เครื่อง/คน</div></div>
+   <div class="card kpi" style="--c:#F59E0B"><div class="kl">พนักงานอื่นในสาขาเดียวกัน</div><div class="kv num">${(()=>{let a=0,n=0;for(const r of shopRows){if(r.on){a+=r.oa;n+=r.on}}return n?fv(a/n):'–'})()}</div><div class="ks">iPhone เฉลี่ย/คน (เฉพาะคนที่มียอด)</div></div>
+   <div class="card kpi" style="--c:#EF4444"><div class="kl">ยังไม่มียอด iPhone</div><div class="kv num r">${T.zero}</div><div class="ks">คน · รวมคนที่ไม่พบรหัสใน TSM ${L.filter(x=>!x.found).length} คน</div></div></section>
+  <section class="card"><div class="th"><div><h2>Productivity ตาม Role</h2></div></div><div class="tw"><table><thead><tr><th style="text-align:left">Role</th><th>คน</th><th>iPhone</th><th>เฉลี่ย/คน</th><th>ต่อวัน/คน</th><th>Device รวม</th><th>ยังไม่มียอด</th></tr></thead><tbody>${roleSum.map(x=>`<tr><td class="tl"><b>${esc(x.r)}</b></td><td class="num">${x.n}</td><td class="num">${fv(x.a)}</td><td class="num"><b>${fv(x.avg)}</b></td><td class="num">${u?km(x.pd):x.pd.toFixed(2)}</td><td class="num">${fmt(x.dev)}</td><td class="num ${x.zero?'r':''}">${x.zero}</td></tr>`).join('')}</tbody></table></div></section>
+  <section class="card"><div class="th"><div><h2>ยอดขายรายบุคคล · ${L.length} คน</h2><div class="note">คลิกหัวคอลัมน์เพื่อเรียง · % ในสาขา = ยอด iPhone ของคนนี้ ÷ ยอด iPhone ทั้งสาขา · W1–W4 = iPhone ราย Week (8779)</div></div></div>
+  <div class="tw" style="max-height:720px"><table><thead><tr><th class="stk">#</th>${th('name','พนักงาน',1)}${th('role','Role',1)}${th('shop','สาขา',1)}${th('iq',u?'iPhone Net':'iPhone')}${th('pd','iPhone/วัน')}${th('idx','Index')}${th('share','% ในสาขา')}${th('pq','iPad')}${th('oq','Device อื่น')}${th('dev','Device รวม')}${th('w1','W1')}${th('w2','W2')}${th('w3','W3')}${th('w4','W4')}${th('td','วันนี้')}</tr></thead>
+  <tbody>${L.map(x=>`<tr class="${val(x)<=0?'bot':''}"><td class="stk num">${x.rank}</td><td class="tl"><b>${esc(x.th)}</b><br><small style="color:var(--mut)">${esc(x.code)}${x.tsm&&!/�/.test(x.tsm)?' · '+esc(x.tsm):''}${!x.found?' · <span class="r">ไม่พบใน TSM</span>':''}</small></td><td class="tl" style="font-size:12px">${esc(x.role)}</td><td class="tl" style="font-size:12px">${x.s?esc(sn(x.s.name)):''}<br><small style="color:var(--mut)">${x.s?esc(ar(x.s.area)):''}${x.other?' · ขายที่ '+esc(x.other)+' ด้วย':''}</small></td><td class="num"><b>${fv(val(x))}</b></td><td class="num">${u?km(x.pd):x.pd.toFixed(2)}</td><td class="num">${ix(x.idx)}</td><td class="num">${pct(x.share,0)}</td><td class="num">${fmt(x.pq)}</td><td class="num">${fmt(x.oq)}</td><td class="num">${fmt(x.dev)}</td>${x.w.map((v,i)=>`<td class="num" style="color:${i>weekOf(D.day)?'var(--mut)':''}">${i>weekOf(D.day)?'–':fmt(v)}</td>`).join('')}<td class="num">${fmt(x.td)}</td></tr>`).join('')}</tbody></table></div></section>
+  <section class="card"><div class="th"><div><h2>เทียบ Staff Apple กับพนักงานอื่นในสาขาเดียวกัน (iPhone)</h2><div class="note">พนักงานอื่น = รหัสขายที่ไม่อยู่ในรายชื่อและมียอด iPhone ในสาขานั้น</div></div></div>
+  <div class="tw" style="max-height:560px"><table><thead><tr><th class="stk" style="text-align:left">สาขา</th><th style="text-align:left">Area</th><th>iPhone สาขา</th><th>Staff (คน)</th><th>ยอด Staff</th><th>% Staff</th><th>เฉลี่ย/Staff</th><th>คนอื่น (คน)</th><th>เฉลี่ย/คนอื่น</th><th>Staff ÷ คนอื่น</th></tr></thead>
+  <tbody>${shopRows.map(r=>`<tr><td class="stk tl">${esc(sn(SH[r.si].name))}</td><td class="tl" style="font-size:12px;color:var(--mut)">${esc(ar(SH[r.si].area))}</td><td class="num">${fv(r.tot)}</td><td class="num">${r.n}</td><td class="num"><b>${fv(r.a)}</b></td><td class="num">${pct(r.share,0)}</td><td class="num">${fv(r.apl)}</td><td class="num">${r.on}</td><td class="num">${isFinite(r.aph)?fv(r.aph):'–'}</td><td class="num">${isFinite(r.aph)&&r.aph?ix(r.apl/r.aph):'–'}</td></tr>`).join('')}</tbody></table></div></section>`}
+function stCopy(){const L=window.__stf||[];const T=[['Rank','EMP_ID','Name','Role','Shop Code','Shop','Area','iPhone Qty','iPhone Net','iPhone/Day','Index','% of Shop iPhone','iPad','Other Device','Total Device','W1','W2','W3','W4','Today'].join('\t'),
+  ...L.map(x=>[x.rank,x.code,x.th,x.role,x.s?x.s.code:'',x.s?sn(x.s.name):'',x.s?x.s.area:'',x.iq,Math.round(x.in),(x.iq/D.day).toFixed(2),isFinite(x.idx)?x.idx.toFixed(2):'',isFinite(x.share)?(x.share*100).toFixed(1)+'%':'',x.pq,x.oq,x.dev,...x.w,x.td].join('\t'))];
+  navigator.clipboard.writeText(T.join('\n')).then(()=>toast('คัดลอกแล้ว — วางใน Excel ได้เลย'),()=>toast('คัดลอกไม่สำเร็จ'))}
 /* ---------- render ---------- */
 function render(){syncChrome();const rs=filtered();
-  if(!rs.length&&S.tab!=='app'){$('#out').innerHTML='<div class="card empty">ไม่มีข้อมูลตามตัวกรองนี้ — ลองกด Clear Filters</div>';return}
+  if(!rs.length&&S.tab!=='app'&&S.tab!=='staff'){$('#out').innerHTML='<div class="card empty">ไม่มีข้อมูลตามตัวกรองนี้ — ลองกด Clear Filters</div>';return}
   $('#mlab').style.display=S.tab==='daily'?'':'none';
-  $('#out').innerHTML=({daily:vDaily,overview:vOverview,brand:vBrand,model:vModel,rank:vRank,stock:vStock,app:vApp,week:vWeek})[S.tab](rs);if(S.tab==='daily')drawDaily()}
+  $('#out').innerHTML=({daily:vDaily,overview:vOverview,brand:vBrand,model:vModel,rank:vRank,stock:vStock,app:vApp,staff:vStaff,week:vWeek})[S.tab](rs);if(S.tab==='daily')drawDaily()}
 function onOut(e){
   if(S.tab==='stock'&&stockClick(e))return;
   const t=e.target;let b;
@@ -326,6 +374,9 @@ function onOut(e){
   else if(t.closest('#insl'))insLine();
   else if(t.closest('#insx')){const x=window.__ins&&window.__ins.txt;if(x)navigator.clipboard.writeText(x).then(()=>toast('คัดลอกสรุปแล้ว — วางใน LINE / PowerPoint ได้เลย'),()=>toast('คัดลอกไม่สำเร็จ'))}
   else if(t.closest('#appx'))appCopy();
+  else if(b=t.closest('[data-strole]')){S.strole=b.dataset.strole;render()}
+  else if(b=t.closest('[data-sts]')){const k=b.dataset.sts;S.stdir=S.stsort===k?-(S.stdir||-1):(['name','shop','role'].includes(k)?1:-1);S.stsort=k;render()}
+  else if(t.closest('#stx'))stCopy();
   else if(t.closest('#w8cap'))w8cap();
   else if(b=t.closest('[data-ns]')){S.ns=b.dataset.ns;render()}
   else if(b=t.closest('[data-sk]')){S.sk=b.dataset.sk;render()}
