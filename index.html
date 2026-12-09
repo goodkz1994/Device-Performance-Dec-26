@@ -100,6 +100,12 @@ tfoot td{position:sticky;bottom:0;background:var(--tot);font-weight:800;z-index:
 .wt td.wc{text-align:center;font-size:12px;font-weight:700;border-radius:4px;padding:3px 4px}.wt td.wc.sel{outline:2px solid var(--b);outline-offset:-2px}
 .wkpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:10px 0 14px}
 @media(max-width:760px){.wkpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.ins h3{margin:14px 0 6px;font-size:15px}.ins ul{margin:0;padding-left:20px}.ins li{margin:4px 0;line-height:1.55}
+.ins .hl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:8px 0 6px}@media(max-width:760px){.ins .hl{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.ins .box{border:1px solid var(--line);border-radius:12px;padding:10px 12px}.ins .box .k{font-size:12px;color:var(--mut)}.ins .box .v{font-size:20px;font-weight:800}
+.ins .cols{display:grid;grid-template-columns:1fr 1fr;gap:14px}@media(max-width:900px){.ins .cols{grid-template-columns:1fr}}
+.ins .sec{border-radius:12px;padding:10px 14px}.ins .sec.good{background:rgba(16,185,129,.08)}.ins .sec.bad{background:rgba(248,113,113,.09)}.ins .sec.fix{background:rgba(245,158,11,.10)}.ins .sec.opp{background:rgba(59,130,246,.08)}.ins .sec.act{background:rgba(99,102,241,.08)}
+.ins table{font-size:12.5px}.ins .tag2{display:inline-block;border-radius:6px;padding:0 6px;font-size:11px;font-weight:700;margin-right:4px}
 .chip{display:inline-block;border-radius:6px;padding:1px 7px;font-weight:700}
 .chip.g{background:#D1FAE5;color:#047857}.chip.y{background:#FEF3C7;color:#B45309}.chip.r{background:#FEE2E2;color:#B91C1C}
 tr.top td{background:#F0FDF4}tr.bot td{background:#FEF2F2}
@@ -206,12 +212,13 @@ function buildChrome(){
   $('#tabs').onclick=e=>{const b=e.target.closest('.tab');if(!b)return;S.tab=b.dataset.t;try{localStorage.setItem('dev-tab',S.tab)}catch(_){}document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x===b));render()};
   $('#pills').onclick=e=>{const b=e.target.closest('.cp');if(b){S.grp=b.dataset.g;S.f.brand='';S.f.model='';render()}};
   $('#meas').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.m=b.dataset.m;S.sort.k=S.m+'.act';document.querySelectorAll('#meas button').forEach(x=>x.classList.toggle('on',x===b));render()};
-  for(const k of Object.keys(S.f))$('#f-'+k).onchange=e=>{S.f[k]=e.target.value;if(k==='zone'){S.f.area='';S.f.shop=''}if(k==='brand')S.f.model='';if(['area','type','size','loc'].includes(k))S.f.shop='';render()};
+  for(const k of Object.keys(S.f))$('#f-'+k).onchange=e=>{S.f[k]=e.target.value;if(k==='zone'){S.f.area='';S.f.shop=''}if(k==='brand')S.f.model='';if(['area','type','size','loc'].includes(k))S.f.shop='';if(k==='area'&&S.f.area)S.insA=S.f.area;render()};
   $('#clear').onclick=()=>{for(const k in S.f)S.f[k]='';render()};
   $('#theme').onclick=()=>{const r=document.documentElement,n=r.dataset.theme==='dark'?'light':'dark';r.dataset.theme=n;try{localStorage.setItem('dev-theme',n)}catch(_){}};
   $('#modal').addEventListener('click',e=>{const b=e.target.closest('tr[data-mat]');if(b){matDrill.mode='stk';matDrill(b.dataset.mat)}});
   $('#modal').onclick=e=>{if(e.target.id==='modal'||e.target.closest('[data-close]'))$('#modal').classList.remove('on')};
   document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#modal').classList.remove('on')});
+  $('#out').addEventListener('change',e=>{if(e.target.id==='insA'){S.insA=e.target.value;render();setTimeout(()=>{const x=$('#ins');if(x)x.scrollIntoView({block:'start'})},30)}});
   $('#line').onclick=showLine;$('#month').onchange=e=>{S.dm=e.target.value;render()};
   $('#out').addEventListener('click',onOut);$('#out').addEventListener('input',e=>{if(e.target.id==='skq'){clearTimeout(window.__skt);window.__skt=setTimeout(()=>{S.skQ=e.target.value;S.skN=100;render();const i=$('#skq');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}},300);return}if(e.target.id==='mq'){S.mq=e.target.value;const p=e.target.selectionStart;render();const i=$('#mq');if(i){i.focus();i.setSelectionRange(p,p)}}});
 }
@@ -316,6 +323,7 @@ function onOut(e){
   else if(b=t.closest('tr[data-wx]')){const k=b.dataset.wx;S.wexp=S.wexp||new Set();if(S.wexp.has(k))S.wexp.delete(k);else S.wexp.add(k);render()}
   else if(b=t.closest('[data-wexp]')){const [kind,m]=b.dataset.wexp.split(':'),N=window.__wt&&window.__wt[kind]&&window.__wt[kind].N;S.wexp=new Set([...(S.wexp||[])].filter(k=>!k.startsWith(kind+'|')));if(N&&m!=='none')for(const [a,na] of Object.entries(N.root.c)){S.wexp.add(kind+'|'+a);if(m==='all')for(const bb of Object.keys(na.c))S.wexp.add(kind+'|'+a+'|'+bb)}render()}
   else if(b=t.closest('[data-wtx]'))wtCopy(b.dataset.wtx);
+  else if(t.closest('#insx')){const x=window.__ins&&window.__ins.txt;if(x)navigator.clipboard.writeText(x).then(()=>toast('คัดลอกสรุปแล้ว — วางใน LINE / PowerPoint ได้เลย'),()=>toast('คัดลอกไม่สำเร็จ'))}
   else if(t.closest('#appx'))appCopy();
   else if(t.closest('#w8cap'))w8cap();
   else if(b=t.closest('[data-ns]')){S.ns=b.dataset.ns;render()}
@@ -486,9 +494,87 @@ function wtCopy(kind='area'){const {N,sel}=(window.__wt||{})[kind]||{};if(!N)ret
   const cw=weekOf(D.day),line=(p,n)=>[...p,...D.weeks.flatMap((_,w)=>[Math.round(n.t[w]),w>cw?'':n.a[w],w>cw?'':p1(n.t[w]?n.a[w]/n.t[w]:NaN)]),Math.round(sum(n.t)),sum(n.a),p1(sum(n.t)?sum(n.a)/sum(n.t):NaN)].join('\t');
   const hd=a=>SHOP?[SH[a].code,sn(SH[a].name),SH[a].area]:[a];for(const [a,na] of Object.entries(N.root.c)){L.push(line([...hd(a),'',''],na));for(const [b,nb] of Object.entries(na.c)){L.push(line([...hd(a),b,''],nb));for(const [m,nm] of Object.entries(nb.c))L.push(line([...hd(a),b,m],nm))}}
   navigator.clipboard.writeText(L.join('\n')).then(()=>toast('คัดลอกแล้ว ('+(SHOP?'Shop':'Area')+' / Brand / Model ครบทุกระดับ)'),()=>toast('คัดลอกไม่สำเร็จ'))}
+/* ---------- Executive insights (area + shops) ---------- */
+function execIns(){const AREA=S.insA||S.f.area||'BMA IV - South East',F=S.f,u=S.m==='a',fv=x=>u?km(x):fmt(Math.round(x)),UNIT=u?'บาท':'เครื่อง';
+  const base=ROWS.filter(r=>gOk(r.md)&&(!F.brand||r.md.brand===F.brand)&&(!F.model||r.md.name===F.model));
+  const cw=weekOf(D.day),lw=cw>0?cw-1:0,PT=r=>phaseTD(D.day,PHA(r.md.brand)),dleft=D.days-D.day;
+  const z=()=>({t:0,ttd:0,a:0,day:0,n:0,s:0,l4:0,wt:0,wa:0,ct:0,ca:0,ld:0}),add=(o,r)=>{const T=MT(r),pt=PT(r),ph=PHA(r.md.brand),w=MW(r)||[0,0,0,0];o.t+=T;o.ttd+=T*pt;o.a+=u?r.aa:r.aq;o.n+=u?r.pa:r.pq;o.s+=r.sq;o.l4+=r.l4q||0;o.wt+=T*ph[lw];o.wa+=w[lw]||0;o.ct+=T*ph[cw];o.ca+=w[cw]||0;o.day+=u?r.da:r.dq;o.ld+=u?r.la:r.lq;return o};
+  const grp=(rs,kf)=>{const G={};for(const r of rs){const k=kf(r);add(G[k]||(G[k]=z()),r)}return G};
+  const rr=o=>o.ttd?o.a/o.ttd:NaN,wa=o=>o.wt?o.wa/o.wt:NaN,gap=o=>o.a-o.ttd,cov=o=>o.l4>0?o.s/(o.l4/4):Infinity;
+  const allA=grp(base,r=>r.s.area),areas=Object.keys(allA).sort((a,b)=>rr(allA[b])-rr(allA[a]));if(!allA[AREA])return '';
+  const rs=base.filter(r=>r.s.area===AREA),A=allA[AREA],TOT=Object.values(allA).reduce((o,x)=>{for(const k in o)o[k]+=x[k];return o},z());
+  const rkRR=areas.indexOf(AREA)+1,rkW=Object.keys(allA).sort((a,b)=>wa(allA[b])-wa(allA[a])).indexOf(AREA)+1;
+  const B=grp(rs,r=>r.md.brand),SHP=grp(rs,r=>r.si),MO=grp(rs,r=>r.md.name);
+  const sig=o=>o.t>=(u?200000:5);
+  const L=(G,f=()=>true)=>Object.entries(G).filter(([k,o])=>f(o));
+  const p=x=>pct(x,0),g=x=>`<b style="color:${x>=0?'var(--g)':'var(--r2)'}">${x>=0?'+':''}${fv(x)}</b>`,c=x=>`<b style="color:${x>=1?'var(--g)':x>=.8?'#D97706':'var(--r2)'}">${p(x)}</b>`;
+  const runrate=rr(A)*A.t,needDay=dleft>0?Math.max(0,A.t-A.a)/dleft:0,avgDay=A.a/D.day,mom=A.n?runrate/A.n-1:NaN,wow=A.ld?A.day/A.ld-1:NaN;
+  // good / bad
+  const bGood=L(B,o=>sig(o)&&rr(o)>=.9).sort((a,b)=>rr(b[1])-rr(a[1])).slice(0,4);
+  const bBad=L(B,o=>sig(o)&&rr(o)<.8).sort((a,b)=>gap(a[1])-gap(b[1])).slice(0,4);
+  const sAll=L(SHP).sort((a,b)=>rr(b[1])-rr(a[1]));const sGood=sAll.filter(([k,o])=>rr(o)>=.85).slice(0,3),sBad=[...sAll].sort((a,b)=>gap(a[1])-gap(b[1])).filter(([k,o])=>gap(o)<0).slice(0,4);
+  const mGood=L(MO,o=>sig(o)&&rr(o)>=1.1).sort((a,b)=>gap(b[1])-gap(a[1])).slice(0,4);
+  const mBad=L(MO,o=>sig(o)&&rr(o)<.7).sort((a,b)=>gap(a[1])-gap(b[1])).slice(0,5);
+  // fix: OOS shop x model with target, idle/over stock, brand zero sale at shop
+  const oos=rs.filter(r=>r.sq<=0&&MT(r)*PT(r)>=(u?20000:1)&&r.tq>=1).map(r=>{const donors=rs.filter(x=>x.mi===r.mi&&x.si!==r.si&&x.sq>=3&&(x.l4q||0)/4*3<x.sq).sort((a,b)=>b.sq-a.sq);return{r,d:donors[0]}}).sort((a,b)=>b.r.tq-a.r.tq);
+  const over=L(MO,o=>o.s>=10&&cov(o)>6).sort((a,b)=>b[1].s-a[1].s).slice(0,4);
+  const bOver=L(B,o=>o.s>=20&&cov(o)>6).sort((a,b)=>cov(b[1])-cov(a[1])).slice(0,3);
+  const zero=[];for(const [si,o] of L(SHP)){const bb=grp(rs.filter(r=>r.si==si),r=>r.md.brand);for(const [b,x] of Object.entries(bb))if(x.ttd>=(u?60000:2)&&x.a<=0)zero.push([si,b,x])}
+  zero.sort((a,b)=>b[2].ttd-a[2].ttd);
+  // opportunity: brand closing gap
+  const oppB=L(B,o=>gap(o)<0).map(([k,o])=>[k,o,-gap(o)]).sort((a,b)=>b[2]-a[2]).slice(0,4);const totGap=Math.max(1,-L(B,o=>gap(o)<0).reduce((s,[k,o])=>s+gap(o),0));
+  // action per shop (biggest gap first)
+  const act=sBad.slice(0,4).map(([si,o])=>{const rsS=rs.filter(r=>r.si==si),bb=grp(rsS,r=>r.md.brand),worst=L(bb,x=>gap(x)<0).sort((a,b)=>gap(a[1])-gap(b[1]))[0],mm=grp(rsS,r=>r.md.name),wm=L(mm,x=>gap(x)<0).sort((a,b)=>gap(a[1])-gap(b[1])).slice(0,2),oo=oos.filter(x=>x.r.si==si).slice(0,2);
+    const it=[];if(worst)it.push(`ผลักดัน <b>${esc(worst[0])}</b> (ทำได้ ${c(rr(worst[1]))} · ขาดอีก ${fv(-gap(worst[1]))} ${UNIT})`);if(wm.length)it.push(`รุ่นที่ขาดมากสุด: ${wm.map(([k,x])=>`${esc(k)} ${g(gap(x))}`).join(', ')}`);
+    if(oo.length)it.push(`เติมของด่วน: ${oo.map(x=>`${esc(x.r.md.name)}${x.d?` (ย้ายจาก ${esc(sn(x.d.s.name))} ${x.d.sq} เครื่อง)`:''}`).join(', ')}`);
+    const nd=dleft>0?Math.max(0,o.t-o.a)/dleft:0;it.push(`ต้องทำเฉลี่ย <b>${fv(nd)}</b> ${UNIT}/วัน ตอนนี้ทำได้ ${fv(o.a/D.day)}/วัน`);return [si,o,it]});
+  const li=a=>a.length?a.join(''):'<li style="color:var(--mut)">–</li>';
+  const SH_=si=>esc(sn(SH[si].name));
+  window.__ins={AREA,txt:null};
+  const areasOpt=[...new Set(ROWS.map(r=>r.s.area))].sort();
+  const html=`<section class="card ins" id="ins"><div class="th"><div><h2>🧠 วิเคราะห์เชิงลึกสำหรับผู้บริหาร · ${esc(AREA)}</h2><div class="note">ข้อมูลถึงวันที่ ${D.day} ${new Date(D.asof+'T00:00:00').toLocaleDateString('en-GB',{month:'short'})} (บิล ${esc(D.lastbill||'')}) · ${esc(S.grp==='ALL'?'ทุก Category':gName())} · หน่วย${UNIT} · %RR = ยอดสะสม ÷ เป้าสะสมตาม 8779 · คำนวณอัตโนมัติทุกครั้งที่ข้อมูลอัปเดต</div></div>
+   <div style="display:flex;gap:8px;align-items:center"><select id="insA">${areasOpt.map(a=>`<option ${a===AREA?'selected':''}>${esc(a)}</option>`).join('')}</select><button class="btn blue" id="insx">คัดลอกสรุปไปนำเสนอ</button></div></div>
+  <div class="hl">
+   <div class="box"><div class="k">%RR เดือน (อันดับ ${rkRR}/${areas.length} Area)</div><div class="v">${c(rr(A))}</div><div class="k">ภาพรวมประเทศ ${p(rr(TOT))}</div></div>
+   <div class="box"><div class="k">Week ${lw+1} %Ach (อันดับ ${rkW}/${areas.length})</div><div class="v">${c(wa(A))}</div><div class="k">${fv(A.wa)} / ${fv(A.wt)}</div></div>
+   <div class="box"><div class="k">ยอดสะสม vs เป้าเดือน</div><div class="v">${fv(A.a)}</div><div class="k">เป้า ${fv(A.t)} · Run rate ${fv(runrate)} · MoM ${isFinite(mom)?(mom>=0?'+':'')+p(mom):'–'}</div></div>
+   <div class="box"><div class="k">ต้องทำต่อวัน (เหลือ ${dleft} วัน)</div><div class="v" style="color:${needDay>avgDay?'var(--r2)':'var(--g)'}">${fv(needDay)}</div><div class="k">ตอนนี้เฉลี่ย ${fv(avgDay)}/วัน (${needDay>avgDay?'ต้องเร่ง +'+p(needDay/avgDay-1):'อยู่ในเส้นทาง'})</div></div></div>
+  <div class="cols">
+   <div class="sec good"><h3>✅ ทำได้ดี</h3><ul>${li([
+     ...bGood.map(([k,o])=>`<li>Brand <b>${esc(k)}</b> ${c(rr(o))} ของเป้าสะสม (${g(gap(o))})</li>`),
+     ...sGood.map(([k,o])=>`<li>สาขา <b>${SH_(k)}</b> ${c(rr(o))} · Week ${lw+1} ${p(wa(o))}</li>`),
+     ...mGood.map(([k,o])=>`<li>รุ่น <b>${esc(k)}</b> ขายเกินเป้า ${g(gap(o))} (${p(rr(o))})</li>`)])}</ul></div>
+   <div class="sec bad"><h3>⚠️ ทำได้ไม่ดี (เรียงตามยอดที่ขาด)</h3><ul>${li([
+     ...bBad.map(([k,o])=>`<li>Brand <b>${esc(k)}</b> ${c(rr(o))} · Gap ${g(gap(o))} · Week ${lw+1} ${p(wa(o))}</li>`),
+     ...sBad.map(([k,o])=>`<li>สาขา <b>${SH_(k)}</b> ${c(rr(o))} · Gap ${g(gap(o))}</li>`),
+     ...mBad.slice(0,3).map(([k,o])=>`<li>รุ่น <b>${esc(k)}</b> ${c(rr(o))} · Gap ${g(gap(o))}</li>`)])}</ul></div>
+   <div class="sec fix"><h3>🔧 ต้องซ่อม (สาเหตุที่ทำให้ยอดหาย)</h3><ul>${li([
+     oos.length?`<li><b>ของหมดแต่มีเป้า ${oos.length} จุด</b> (สาขา × รุ่น): ${oos.slice(0,5).map(x=>`${SH_(x.r.si)} · ${esc(x.r.md.name)}${x.d?` <span style="color:var(--mut)">→ ย้ายจาก ${esc(sn(x.d.s.name))} (${x.d.sq})</span>`:''}`).join('; ')}${oos.length>5?' …':''}</li>`:'',
+     zero.length?`<li><b>สาขาที่ยังไม่มียอดเลยทั้งที่มีเป้า</b>: ${zero.slice(0,5).map(([si,b,x])=>`${SH_(si)} · ${esc(b)} (เป้าสะสม ${fv(x.ttd)})`).join('; ')}</li>`:'',
+     ...bOver.map(([k,o])=>`<li><b>${esc(k)} ของค้าง</b> Stock ${fmt(o.s)} เครื่อง ≈ ${isFinite(cov(o))?cov(o).toFixed(1):'∞'} สัปดาห์ (ขาย 4W ${fmt(o.l4)}) → ทำโปรเคลียร์/โอนไปสาขาที่ขายได้</li>`),
+     ...over.slice(0,3).map(([k,o])=>`<li>รุ่น <b>${esc(k)}</b> Stock ${fmt(o.s)} · Cover ${isFinite(cov(o))?cov(o).toFixed(1):'∞'} wk</li>`)].filter(Boolean))}</ul></div>
+   <div class="sec opp"><h3>🚀 โอกาส / สิ่งที่ควรสร้างเพิ่ม</h3><ul>${li([
+     ...oppB.map(([k,o,gp])=>`<li>ถ้า <b>${esc(k)}</b> กลับมาถึงเป้าสะสม จะปิดช่องว่างได้ <b>${fv(gp)}</b> (${p(gp/totGap)} ของยอดที่ขาดทั้งหมด)</li>`),
+     `<li>Week ${cw+1} (ผ่านไป ${D.day-D.weeks[cw][0]+1}/${D.weeks[cw][1]-D.weeks[cw][0]+1} วัน) ทำได้ ${fv(A.ca)} จากเป้า ${fv(A.ct)} (${pct(A.ct?A.ca/A.ct:NaN)}) · ยอดวันนี้เทียบวันเดียวกันสัปดาห์ก่อน ${isFinite(wow)?(wow>=0?'+':'')+p(wow):'–'}</li>`,
+     (()=>{const avgT=A.t/Math.max(1,sAll.length),m=sAll.find(([k,o])=>o.t>=avgT*.6);return m?`<li>สาขาต้นแบบ <b>${SH_(m[0])}</b> (${p(rr(m[1]))}) — ถอดวิธีขาย/การจัดหน้าร้าน ไปใช้กับ ${sBad.filter(([k])=>k!==m[0]).slice(0,2).map(([k])=>SH_(k)).join(', ')}</li>`:''})()].filter(Boolean))}</ul></div>
+  </div>
+  <div class="sec act" style="margin-top:14px"><h3>🎯 แผน Action รายสาขา (สาขาที่ขาดยอดมากที่สุดก่อน)</h3>
+   <div class="tw"><table><thead><tr><th class="stk" style="text-align:left">สาขา</th><th>%RR</th><th>Gap</th><th style="text-align:left">สิ่งที่ต้องทำ</th></tr></thead><tbody>${act.map(([si,o,it])=>`<tr><td class="stk tl"><b>${SH_(si)}</b></td><td class="num">${c(rr(o))}</td><td class="num">${g(gap(o))}</td><td class="tl"><ul style="margin:0;padding-left:16px">${it.map(x=>`<li>${x}</li>`).join('')}</ul></td></tr>`).join('')||'<tr><td colspan="4" class="empty">ทุกสาขาอยู่ในเป้า</td></tr>'}</tbody></table></div>
+   <h3>📌 ข้อเสนอแนะเพื่อเพิ่มยอดขาย</h3><ul>${[
+     bBad[0]?`<li><b>โฟกัส ${esc(bBad[0][0])}${bBad[1]?' และ '+esc(bBad[1][0]):''}</b>: ตั้งเป้ารายวันรายสาขา, ให้พนักงานขาย/APP เชียร์รุ่นหลัก, ใช้โปรผ่อน 0% / แลกซื้อ / Trade-in เพื่อปิดการขาย</li>`:'',
+     oos.length?`<li><b>เติม/ย้ายของภายใน Area ภายใน 48 ชม.</b> สำหรับ ${oos.length} จุดที่ของหมด เริ่มจากรุ่นเป้าสูงก่อน (ดูรายการในส่วน "ต้องซ่อม")</li>`:'',
+     bOver.length?`<li><b>เคลียร์ของค้าง ${bOver.map(([k])=>esc(k)).join(', ')}</b>: ทำ Bundle/ลดราคา หรือโอนไปสาขาที่ Cover ต่ำ เพื่อเปลี่ยน Stock เป็นยอดขาย</li>`:'',
+     needDay>avgDay?`<li><b>เร่งยอดอีก ${p(needDay/avgDay-1)} ต่อวัน</b>: เพิ่มกิจกรรมหน้าร้านช่วงเสาร์–อาทิตย์${(()=>{const h=[10,31].filter(x=>x>D.day);return h.length?' และวันหยุด ('+h.join(', ')+' ธ.ค.)':''})()}, จัด Daily huddle ติดตามยอดทุกวันก่อนเปิดร้าน</li>`:'<li><b>รักษาโมเมนตัม</b>: ยอดเฉลี่ยรายวันพอปิดเป้าแล้ว เน้นรักษาของให้พอขายในรุ่นหลัก</li>',
+     sBad.length?`<li><b>Coaching สาขาที่ขาดมากสุด</b> ${sBad.slice(0,3).map(([k])=>SH_(k)).join(', ')} — Area Manager ลงพื้นที่ ทบทวน Funnel (คนเข้าร้าน → ทดลอง → ปิดการขาย)</li>`:''].filter(Boolean).join('')}</ul></div></section>`;
+  // plain text for copy
+  const strip=h=>h.replace(/<[^>]+>/g,'').replace(/&amp;/g,'&').replace(/&gt;/g,'>').replace(/&lt;/g,'<').replace(/\s+/g,' ').trim();
+  const tmp=document.createElement('div');tmp.innerHTML=html;const T=[`📊 ${AREA} · ข้อมูลถึงวันที่ ${D.day} (${UNIT})`];
+  tmp.querySelectorAll('.box').forEach(b=>T.push('• '+strip(b.innerHTML.replace(/<\/div>/g,' · '))));
+  tmp.querySelectorAll('.sec').forEach(sc=>{T.push('',strip(sc.querySelector('h3').innerHTML));if(!sc.classList.contains('act')){sc.querySelectorAll(':scope > ul > li').forEach(x=>T.push('• '+strip(x.innerHTML)));return}sc.querySelectorAll('tbody tr').forEach(tr=>{const td=tr.querySelectorAll('td');if(td.length<4)return;T.push(`• ${strip(td[0].innerHTML)} (%RR ${strip(td[1].innerHTML)}, Gap ${strip(td[2].innerHTML)})`);td[3].querySelectorAll('li').forEach(x=>T.push('   - '+strip(x.innerHTML)))});const h2=sc.querySelectorAll('h3')[1];if(h2){T.push('',strip(h2.innerHTML));sc.querySelectorAll(':scope > ul > li').forEach(x=>T.push('• '+strip(x.innerHTML)))}});
+  window.__ins.txt=T.join('\n');return html}
 function vWeek(rs){const mode=S.wview||'tree';
   return `<section class="card" style="padding:10px 14px"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><b>มุมมอง</b><div class="seg">${[['tree','Drill-down Area / Shop › Brand › Model'],['full','ตารางเต็ม 4 Week']].map(([k,l])=>`<button data-wview="${k}" class="${mode===k?'on':''}">${l}</button>`).join('')}</div></div></section>`+
-  ((mode==='tree'?wTree(rs,'area')+wTree(rs,'shop'):w4w(rs))||'<div class="card empty">ยังไม่มีข้อมูลรายสัปดาห์ — รอรอบอัปเดตถัดไป</div>')}
+  ((mode==='tree'?wTree(rs,'area')+wTree(rs,'shop'):w4w(rs))||'<div class="card empty">ยังไม่มีข้อมูลรายสัปดาห์ — รอรอบอัปเดตถัดไป</div>')+(rs.length&&rs[0].wk?execIns():'')}
 function w4copy(){const {L,lab}=window.__w4||{L:[]},cw=weekOf(D.day);const p1=x=>isFinite(x)?(x*100).toFixed(1)+'%':'';
   const H=[lab||'Name','Area / Brand',...D.weeks.flatMap((_,w)=>['W'+(w+1)+' Target','W'+(w+1)+' Actual','W'+(w+1)+' %Ach']),'Month Target','Month Actual','Month %Ach'];
   const T=[H.join('\t'),...L.map(x=>[x.n,x.sub||'',...D.weeks.flatMap((_,w)=>[Math.round(x.t[w]),w>cw?'':x.a[w],w>cw?'':p1(x.t[w]?x.a[w]/x.t[w]:NaN)]),Math.round(x.T),x.A,p1(x.T?x.A/x.T:NaN)].join('\t'))];
