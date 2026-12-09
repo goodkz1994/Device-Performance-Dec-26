@@ -218,7 +218,7 @@ function buildChrome(){
   $('#modal').addEventListener('click',e=>{const b=e.target.closest('tr[data-mat]');if(b){matDrill.mode='stk';matDrill(b.dataset.mat)}});
   $('#modal').onclick=e=>{if(e.target.id==='modal'||e.target.closest('[data-close]'))$('#modal').classList.remove('on')};
   document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#modal').classList.remove('on')});
-  $('#out').addEventListener('change',e=>{if(e.target.id==='insA'){S.insA=e.target.value;render();setTimeout(()=>{const x=$('#ins');if(x)x.scrollIntoView({block:'start'})},30)}});
+  $('#out').addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.stf;if(k){S.f[k]=e.target.value;if(k==='zone'){S.f.area='';S.f.shop=''}if(k==='area'||k==='type')S.f.shop='';render();return}if(e.target.id==='insA'){S.insA=e.target.value;render();setTimeout(()=>{const x=$('#ins');if(x)x.scrollIntoView({block:'start'})},30)}});
   $('#line').onclick=showLine;$('#month').onchange=e=>{S.dm=e.target.value;render()};
   $('#out').addEventListener('click',onOut);$('#out').addEventListener('input',e=>{if(e.target.id==='skq'){clearTimeout(window.__skt);window.__skt=setTimeout(()=>{S.skQ=e.target.value;S.skN=100;render();const i=$('#skq');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}},300);return}if(e.target.id==='mq'){S.mq=e.target.value;const p=e.target.selectionStart;render();const i=$('#mq');if(i){i.focus();i.setSelectionRange(p,p)}}});
 }
@@ -312,8 +312,8 @@ function vStaff(){const ST=D.staff;if(!ST||!ST.rows)return '<div class="card emp
   const P={},SHT={};for(const r of ST.rows){const [code,nm,si,iq,inn,pq,pn,oq,on,w1,w2,w3,w4,td]=r;const o=P[code]||(P[code]={code,nm,iq:0,in:0,pq:0,pn:0,oq:0,on:0,w:[0,0,0,0],td:0,shops:{}});o.iq+=iq;o.in+=inn;o.pq+=pq;o.pn+=pn;o.oq+=oq;o.on+=on;o.w[0]+=w1;o.w[1]+=w2;o.w[2]+=w3;o.w[3]+=w4;o.td+=td;o.shops[si]=(o.shops[si]||0)+iq;
     const t=SHT[si]||(SHT[si]={iq:0,in:0,pq:0,pn:0,dev:0,sellers:new Set(),iqSellers:new Set(),pqSellers:new Set()});t.iq+=iq;t.in+=inn;t.pq+=pq;t.pn+=pn;if(pq>0)t.pqSellers.add(code);t.dev+=iq+pq+oq;t.sellers.add(code);if(iq>0)t.iqSellers.add(code)}
   const RL=x=>x==='Apple Champion'?'Champion Apple':/ITF/.test(x)?'ITF Apple':x;
-  const LIST0=ST.apple.map(([code,th,rl,sc,g])=>{const pp=P[code],si=bySC[sc]!=null?bySC[sc]:(pp?+Object.keys(pp.shops).sort((a,b)=>pp.shops[b]-pp.shops[a])[0]:undefined),p=P[code]||{iq:0,in:0,pq:0,pn:0,oq:0,on:0,w:[0,0,0,0],td:0,shops:{},nm:''};const t=SHT[si]||{iq:0,in:0,pq:0,pn:0};
-    return {code,th,role:RL(rl),g,si,s:SH[si],tsm:p.nm||'',iq:p.iq,in:p.in,pq:p.pq,pn:p.pn,oq:p.oq,dev:p.iq+p.pq+p.oq,w:p.w,td:p.td,found:!!P[code],other:Object.keys(p.shops).filter(x=>+x!==si&&p.shops[x]>0).map(x=>SH[x]?sn(SH[x].name):'').join(', '),shopIq:t.iq,shopIn:t.in,shopPq:t.pq,shopPn:t.pn}}).filter(x=>sOk(x.s));
+  let LIST0=ST.apple.map(([code,th,rl,sc,g])=>{const pp=P[code],si=bySC[sc]!=null?bySC[sc]:(pp?+Object.keys(pp.shops).sort((a,b)=>pp.shops[b]-pp.shops[a])[0]:undefined),p=P[code]||{iq:0,in:0,pq:0,pn:0,oq:0,on:0,w:[0,0,0,0],td:0,shops:{},nm:''};const t=SHT[si]||{iq:0,in:0,pq:0,pn:0};
+    return {code,th,role:RL(rl),g,si,s:SH[si],tsm:p.nm||'',iq:p.iq,in:p.in,pq:p.pq,pn:p.pn,oq:p.oq,dev:p.iq+p.pq+p.oq,w:p.w,td:p.td,found:!!P[code],other:Object.keys(p.shops).filter(x=>+x!==si&&p.shops[x]>0).map(x=>SH[x]?sn(SH[x].name):'').join(', '),shopIq:t.iq,shopIn:t.in,shopPq:t.pq,shopPn:t.pn}});const LIST0Raw=LIST0;LIST0=LIST0.filter(x=>sOk(x.s));
   const LIST=Object.values(LIST0.reduce((m,x)=>{if(m[x.code]){if(!m[x.code].role.includes(x.role))m[x.code].role+=' / '+x.role}else m[x.code]={...x};return m},{}));
   const ROLES=['all',...['Champion Apple','ITF Apple','Apple Star'].filter(r=>ST.apple.some(a=>RL(a[2])===r))];
   const L=role==='all'?LIST:LIST0.filter(x=>x.role===role).map(x=>({...x}));
@@ -332,10 +332,14 @@ function vStaff(){const ST=D.staff;if(!ST||!ST.rows)return '<div class="card emp
   const allIP=ST.rows.reduce((s,r)=>s+(IP?(u?r[6]:r[5]):(u?r[4]:r[3])),0);
   const roleSum=ROLES.filter(r=>r!=='all').map(r=>{const X=LIST0.filter(x=>x.role===r),n=X.length,a=X.reduce((s,x)=>s+val(x),0);return{r,n,a,avg:n?a/n:0,pd:n?a/n/day:0,dev:X.reduce((s,x)=>s+x.dev,0),zero:X.filter(x=>val(x)<=0).length}});
   window.__stf=L;window.__stfP={IP,PN,ON};
+  const sSet=new Set(LIST0Raw.map(x=>x.si).filter(x=>x!=null)),SS=[...sSet].map(i=>SH[i]).filter(Boolean),uq=a=>[...new Set(a)].filter(Boolean).sort(),
+    sel=(k,lab,vals,lb=v=>v)=>`<select data-stf="${k}" style="font-size:14px"><option value="">${lab}: ทั้งหมด</option>${vals.map(v=>`<option value="${esc(v)}"${v===F[k]?' selected':''}>${esc(lb(v))}</option>`).join('')}</select>`,
+    s1=SS.filter(x=>!F.zone||x.zone===F.zone),s2=s1.filter(x=>(!F.area||x.area===F.area)&&(!F.type||x.type===F.type)),
+    fbar=`<div class="fbar" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px">${sel('zone','Zone',uq(SS.map(x=>x.zone)))}${sel('area','Area',uq(s1.map(x=>x.area)))}${sel('type','Type Shop',uq(s1.filter(x=>!F.area||x.area===F.area).map(x=>x.type)))}${sel('shop','Shop',s2.sort((x,y)=>sn(x.name).localeCompare(sn(y.name))).map(x=>x.code),c=>sn((SH.find(x=>x.code===c)||{}).name||c))}${F.zone||F.area||F.type||F.shop?'<button class="btn" data-stclr="1">ล้างตัวกรอง</button>':''}<span class="note">${[F.zone,F.area&&ar(F.area),F.type,F.shop&&sn((SH.find(x=>x.code===F.shop)||{}).name||'')].filter(Boolean).map(esc).join(' · ')||'ทุกพื้นที่'}</span></div>`;
   const th=(k,l,al)=>`<th data-sts="${k}" style="cursor:pointer;${al?'text-align:left':''}">${l}${sk===k?(sd<0?' ▼':' ▲'):''}</th>`;
   const ix=x=>!isFinite(x)?'–':`<span class="chip ${x>=1.2?'g':x>=.8?'y':'r'}">${x.toFixed(2)}×</span>`;
   return `<section class="card"><div class="th"><div><h2>Staff Apple · ยอดขายรายบุคคล Dec 26</h2><div class="note">รายชื่อ Champion Apple / ITF Apple / Apple Star ${LIST.length} คน (ไฟล์ Name List Dec 2026 · ปรับตามผลยืนยันจากสาขา) · ยอดจาก TSM Daily Sales ตามรหัสพนักงานขาย (SALE_CODE) 1–${day} ${new Date(D.asof+'T00:00:00').toLocaleDateString('en-GB',{month:'short'})} บิลถึง ${esc(D.lastbill||'')} · ${u?'Net Amount (บาท)':'จำนวนเครื่อง'} · Productivity = ${PN} ต่อวัน และ Index เทียบค่าเฉลี่ยของกลุ่มที่เลือก (1.00× = เท่าค่าเฉลี่ย)</div></div>
-   <div style="display:flex;gap:8px;flex-wrap:wrap"><div class="seg">${ROLES.map(r=>`<button data-strole="${esc(r)}" class="${role===r?'on':''}">${r==='all'?'ทุก Role':esc(r)}</button>`).join('')}</div><button class="btn blue" id="stx">คัดลอกไป Excel</button></div></div></section>
+   <div style="display:flex;gap:8px;flex-wrap:wrap"><div class="seg">${ROLES.map(r=>`<button data-strole="${esc(r)}" class="${role===r?'on':''}">${r==='all'?'ทุก Role':esc(r)}</button>`).join('')}</div><button class="btn blue" id="stx">คัดลอกไป Excel</button></div></div>${fbar}</section>
   <section class="kpis">
    <div class="card kpi" style="--c:#475569"><div class="kl">STAFF ในรายชื่อ</div><div class="kv num">${fmt(L.length)}</div><div class="ks">มียอด ${PN} ${L.length-T.zero} คน · ยังไม่มียอด ${T.zero} คน</div></div>
    <div class="card kpi" style="--c:#3B82F6"><div class="kl">${PN.toUpperCase()} ${u?'NET':'ขาย'} (STAFF)</div><div class="kv num">${fv(T.iq)}</div><div class="ks">${pct(allIP?T.iq/allIP:NaN)} ของ ${PN} ทั้งหมด${IP?'':' · วันนี้ '+fmt(T.td)+' เครื่อง'}</div></div>
@@ -376,6 +380,7 @@ function onOut(e){
   else if(t.closest('#insl'))insLine();
   else if(t.closest('#insx')){const x=window.__ins&&window.__ins.txt;if(x)navigator.clipboard.writeText(x).then(()=>toast('คัดลอกสรุปแล้ว — วางใน LINE / PowerPoint ได้เลย'),()=>toast('คัดลอกไม่สำเร็จ'))}
   else if(t.closest('#appx'))appCopy();
+  else if(t.closest('[data-stclr]')){S.f.zone=S.f.area=S.f.type=S.f.shop='';render()}
   else if(b=t.closest('[data-strole]')){S.strole=b.dataset.strole;render()}
   else if(b=t.closest('[data-sts]')){const k=b.dataset.sts;S.stdir=S.stsort===k?-(S.stdir||-1):(['name','shop','role'].includes(k)?1:-1);S.stsort=k;render()}
   else if(t.closest('#stx'))stCopy();
