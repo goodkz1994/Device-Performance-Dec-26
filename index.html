@@ -323,6 +323,7 @@ function onOut(e){
   else if(b=t.closest('tr[data-wx]')){const k=b.dataset.wx;S.wexp=S.wexp||new Set();if(S.wexp.has(k))S.wexp.delete(k);else S.wexp.add(k);render()}
   else if(b=t.closest('[data-wexp]')){const [kind,m]=b.dataset.wexp.split(':'),N=window.__wt&&window.__wt[kind]&&window.__wt[kind].N;S.wexp=new Set([...(S.wexp||[])].filter(k=>!k.startsWith(kind+'|')));if(N&&m!=='none')for(const [a,na] of Object.entries(N.root.c)){S.wexp.add(kind+'|'+a);if(m==='all')for(const bb of Object.keys(na.c))S.wexp.add(kind+'|'+a+'|'+bb)}render()}
   else if(b=t.closest('[data-wtx]'))wtCopy(b.dataset.wtx);
+  else if(t.closest('#insl'))insLine();
   else if(t.closest('#insx')){const x=window.__ins&&window.__ins.txt;if(x)navigator.clipboard.writeText(x).then(()=>toast('คัดลอกสรุปแล้ว — วางใน LINE / PowerPoint ได้เลย'),()=>toast('คัดลอกไม่สำเร็จ'))}
   else if(t.closest('#appx'))appCopy();
   else if(t.closest('#w8cap'))w8cap();
@@ -533,7 +534,7 @@ function execIns(){const AREA=S.insA||S.f.area||'BMA IV - South East',F=S.f,u=S.
   window.__ins={AREA,txt:null};
   const areasOpt=[...new Set(ROWS.map(r=>r.s.area))].sort();
   const html=`<section class="card ins" id="ins"><div class="th"><div><h2>🧠 วิเคราะห์เชิงลึกสำหรับผู้บริหาร · ${esc(AREA)}</h2><div class="note">ข้อมูลถึงวันที่ ${D.day} ${new Date(D.asof+'T00:00:00').toLocaleDateString('en-GB',{month:'short'})} (บิล ${esc(D.lastbill||'')}) · ${esc(S.grp==='ALL'?'ทุก Category':gName())} · หน่วย${UNIT} · %RR = ยอดสะสม ÷ เป้าสะสมตาม 8779 · คำนวณอัตโนมัติทุกครั้งที่ข้อมูลอัปเดต</div></div>
-   <div style="display:flex;gap:8px;align-items:center"><select id="insA">${areasOpt.map(a=>`<option ${a===AREA?'selected':''}>${esc(a)}</option>`).join('')}</select><button class="btn blue" id="insx">คัดลอกสรุปไปนำเสนอ</button></div></div>
+   <div style="display:flex;gap:8px;align-items:center"><select id="insA">${areasOpt.map(a=>`<option ${a===AREA?'selected':''}>${esc(a)}</option>`).join('')}</select><button class="btn" id="insl" style="background:#06C755;color:#fff;border-color:#06C755">💬 Text for LINE</button><button class="btn blue" id="insx">คัดลอกสรุปไปนำเสนอ</button></div></div>
   <div class="hl">
    <div class="box"><div class="k">%RR เดือน (อันดับ ${rkRR}/${areas.length} Area)</div><div class="v">${c(rr(A))}</div><div class="k">ภาพรวมประเทศ ${p(rr(TOT))}</div></div>
    <div class="box"><div class="k">Week ${lw+1} %Ach (อันดับ ${rkW}/${areas.length})</div><div class="v">${c(wa(A))}</div><div class="k">${fv(A.wa)} / ${fv(A.wt)}</div></div>
@@ -571,7 +572,29 @@ function execIns(){const AREA=S.insA||S.f.area||'BMA IV - South East',F=S.f,u=S.
   const tmp=document.createElement('div');tmp.innerHTML=html;const T=[`📊 ${AREA} · ข้อมูลถึงวันที่ ${D.day} (${UNIT})`];
   tmp.querySelectorAll('.box').forEach(b=>T.push('• '+strip(b.innerHTML.replace(/<\/div>/g,' · '))));
   tmp.querySelectorAll('.sec').forEach(sc=>{T.push('',strip(sc.querySelector('h3').innerHTML));if(!sc.classList.contains('act')){sc.querySelectorAll(':scope > ul > li').forEach(x=>T.push('• '+strip(x.innerHTML)));return}sc.querySelectorAll('tbody tr').forEach(tr=>{const td=tr.querySelectorAll('td');if(td.length<4)return;T.push(`• ${strip(td[0].innerHTML)} (%RR ${strip(td[1].innerHTML)}, Gap ${strip(td[2].innerHTML)})`);td[3].querySelectorAll('li').forEach(x=>T.push('   - '+strip(x.innerHTML)))});const h2=sc.querySelectorAll('h3')[1];if(h2){T.push('',strip(h2.innerHTML));sc.querySelectorAll(':scope > ul > li').forEach(x=>T.push('• '+strip(x.innerHTML)))}});
-  window.__ins.txt=T.join('\n');return html}
+  window.__ins.txt=T.join('\n');
+  {const nm=x=>x.replace(/^IPHONE /,'iPhone ').replace(/^GALAXY /,'Galaxy '),b1=x=>x.charAt(0)+x.slice(1).toLowerCase(),bn=x=>x==='IPHONE'?'iPhone':x==='IPAD'?'iPad':b1(x),
+    gp=x=>(x>=0?'+':'')+fv(x),mon=new Date(D.asof+'T00:00:00').toLocaleDateString('th-TH',{month:'short'});
+    const Lx=[`📊 ${AREA} · Device ${mon}`,`🗓 ข้อมูล ณ ${D.day} ${mon} (บิล ${D.lastbill||''})${u?' · หน่วยบาท':''}`,'',
+     `🎯 MTD ${fv(A.a)} / ${fv(A.t)} · %RR ${p(rr(A))} (อันดับ ${rkRR}/${areas.length})`,
+     `📈 Run rate ${fv(runrate)} · MoM ${isFinite(mom)?(mom>=0?'+':'')+p(mom):'–'}`,
+     `📅 Week ${lw+1}: ${fv(A.wa)}/${fv(A.wt)} = ${p(wa(A))} (อันดับ ${rkW})${cw!==lw?` · W${cw+1} สะสม ${fv(A.ca)}/${fv(A.ct)}`:''}`,
+     `⏱ เหลือ ${dleft} วัน ต้องทำ ${fv(needDay)}/วัน (ตอนนี้ ${fv(avgDay)}/วัน)`,'',
+     '🏷️ By Brand (%RR | Gap)'];
+    for(const [k,o] of L(B,o=>sig(o)||o.a>0).sort((a,b)=>b[1].t-a[1].t))Lx.push(`${rr(o)>=1?'🟢':rr(o)>=.8?'🟡':'🔴'} ${bn(k)} ${fv(o.a)}/${fv(o.ttd)} = ${p(rr(o))} (${gp(gap(o))})`);
+    Lx.push('','🏪 By Shop (%RR | Gap)');sAll.forEach(([k,o],i)=>Lx.push(`${i+1}. ${sn(SH[k].name)} ${p(rr(o))} (${gp(gap(o))})`));
+    if(mGood.length){Lx.push('','⭐ รุ่นขายเกินเป้า');mGood.slice(0,3).forEach(([k,o])=>Lx.push(`• ${nm(k)} ${gp(gap(o))} (${p(rr(o))})`))}
+    if(mBad.length){Lx.push('','⚠️ รุ่นที่ขาดมากสุด');mBad.slice(0,3).forEach(([k,o])=>Lx.push(`• ${nm(k)} ${gp(gap(o))} (${p(rr(o))})`))}
+    Lx.push('','🔧 ต้องแก้ด่วน');
+    if(oos.length)Lx.push(`• ของหมดแต่มีเป้า ${oos.length} จุด เช่น ${oos.slice(0,3).map(x=>`${sn(x.r.s.name)}–${nm(x.r.md.name)}${x.d?` (ย้ายจาก ${sn(x.d.s.name)})`:''}`).join(', ')}`);
+    if(zero.length)Lx.push(`• ยังไม่มียอดทั้งที่มีเป้า: ${zero.slice(0,3).map(([si,b])=>`${sn(SH[si].name)}–${bn(b)}`).join(', ')}`);
+    bOver.forEach(([k,o])=>Lx.push(`• ${bn(k)} ของค้าง ${fmt(o.s)} เครื่อง (~${isFinite(cov(o))?cov(o).toFixed(0):'∞'} wk) → โปรเคลียร์/โอนของ`));
+    Lx.push('','🎯 Action');let n=1;
+    if(bBad.length)Lx.push(`${n++}. โฟกัส ${bBad.slice(0,2).map(([k])=>bn(k)).join(' + ')} ปิดช่องว่าง ${fv(-bBad.slice(0,2).reduce((s,[,o])=>s+gap(o),0))}`);
+    act.slice(0,3).forEach(([si,o])=>{const rsS=rs.filter(r=>r.si==si),bb=grp(rsS,r=>r.md.brand),w=L(bb,x=>gap(x)<0).sort((a,b)=>gap(a[1])-gap(b[1]))[0];Lx.push(`${n++}. ${sn(SH[si].name)}: ดัน ${w?bn(w[0]):'ยอดรวม'} · ต้องทำ ${fv(dleft>0?Math.max(0,o.t-o.a)/dleft:0)}/วัน`)});
+    if(oos.length)Lx.push(`${n++}. เติม/ย้ายของรุ่นที่หมด ภายใน 48 ชม.`);
+    Lx.push('','💪 ลุยกันต่อครับ!');window.__ins.line=Lx.join('\n')}
+  return html}
 function vWeek(rs){const mode=S.wview||'tree';
   return `<section class="card" style="padding:10px 14px"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><b>มุมมอง</b><div class="seg">${[['tree','Drill-down Area / Shop › Brand › Model'],['full','ตารางเต็ม 4 Week']].map(([k,l])=>`<button data-wview="${k}" class="${mode===k?'on':''}">${l}</button>`).join('')}</div></div></section>`+
   ((mode==='tree'?wTree(rs,'area')+wTree(rs,'shop'):w4w(rs))||'<div class="card empty">ยังไม่มีข้อมูลรายสัปดาห์ — รอรอบอัปเดตถัดไป</div>')+(rs.length&&rs[0].wk?execIns():'')}
@@ -933,7 +956,9 @@ function stockLine(){
   L.push('',`เกณฑ์: ขาด = Cover < 2 wk · เกิน = Cover > 4 wk (≥3 เครื่อง) หรือไม่มียอด 4W · Demand = ขายเฉลี่ย 4 สัปดาห์ (ถ้าสาขานั้นไม่มียอดใช้ Target/สัปดาห์) · เติมให้พอ 3 wk · เกินคิดเทียบ 4 wk · Stock ไม่รวม DEMO`);
   return L.join('\n');
 }
+function insLine(){const x=window.__ins&&window.__ins.line;if(!x)return;$('#mbox').style.maxWidth='620px';$('#mbox').innerHTML=`<div class="th"><div><h3 style="margin:0">💬 สรุปสำหรับ LINE · ${esc(window.__ins.AREA)}</h3><p class="note">ตามปุ่มแบรนด์และ Quantity/Net ปัจจุบัน · แก้ไขข้อความก่อนคัดลอกได้</p></div><button class="btn" data-close>ปิด</button></div><textarea id="ltxt" style="width:100%;height:440px;font:13px/1.5 ui-monospace,monospace;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--card);color:inherit">${esc(x)}</textarea><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px"><button class="btn blue" id="lcopy">คัดลอกข้อความ</button></div>`;$('#modal').classList.add('on');$('#lcopy').onclick=()=>navigator.clipboard.writeText($('#ltxt').value).then(()=>toast('คัดลอกแล้ว — วางใน LINE ได้เลย'),()=>toast('คัดลอกไม่สำเร็จ — เลือกข้อความแล้วกด Ctrl+C'))}
 function showLine(){
+  if(S.tab==='week'&&window.__ins&&window.__ins.line){insLine();return}
   if(S.tab==='stock'){const t=stockLine();$('#mbox').innerHTML=`<h3>สรุป Stock Alerts สำหรับ LINE</h3><p class="note">ตามปุ่มแบรนด์และตัวกรองปัจจุบัน · เลือกแบรนด์ด้านบน (เช่น iPhone) เพื่อดูราย Model / Sub Model / Shop ของแบรนด์นั้น · แก้ไขข้อความได้ก่อนคัดลอก</p><textarea id="ltxt">${esc(t)}</textarea><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px"><button class="btn" data-close>ปิด</button><button class="btn blue" id="lcopy">คัดลอก</button></div>`;
     $('#modal').classList.add('on');$('#lcopy').onclick=()=>navigator.clipboard.writeText($('#ltxt').value).then(()=>toast('คัดลอกแล้ว'),()=>toast('คัดลอกไม่สำเร็จ — เลือกข้อความแล้วกด Ctrl+C'));return}
   const rs=filtered();const day=D.day,dim=D.days,w=day<=8?0:day<=15?1:day<=22?2:3,len=[8,7,7,dim-22][w];
