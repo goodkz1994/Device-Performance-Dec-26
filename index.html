@@ -303,15 +303,15 @@ function vApp(){const F=S.f,m=S.m,u=U(),v=m==='a'?km:fmt;
 function appCopy(){const L=window.__app||[];const p1=x=>isFinite(x)?(x*100).toFixed(1)+'%':'';const r0=x=>isFinite(x)?Math.round(x):'';
   const T=[['#','Shop','Area','APP','Target','Target to date','Actual','%Ach','Run rate','%RR','Target W','WTD','%RR W','%MoM','%WoW','Today','Stock'].join('\t'),...L.map((x,i)=>[i+1,sn(x.s.name),ar(x.s.area),x.app,r0(x.m.tgt),r0(x.m.ttd),r0(x.m.act),p1(x.m.ach),r0(x.m.rrv),p1(x.m.rr),r0(x.tw),x.wt,p1(x.tw?x.wt/(x.tw*((D.day-D.weeks[weekOf(D.day)][0]+1)/(D.weeks[weekOf(D.day)][1]-D.weeks[weekOf(D.day)][0]+1))):NaN),p1(x.m.mom),p1(x.m.wow),r0(x.m.day),x.m.sq].join('\t'))];
   navigator.clipboard.writeText(T.join('\n')).then(()=>toast('คัดลอกแล้ว — วางใน Excel ได้เลย'),()=>toast('คัดลอกไม่สำเร็จ'))}
-/* ---------- Staff Apple (Champion / Star / RR_ITF) ---------- */
+/* ---------- Staff Apple (Champion / Star / ITF) ---------- */
 function vStaff(){const ST=D.staff;if(!ST||!ST.rows)return '<div class="card empty">ยังไม่มีข้อมูลยอดขายรายบุคคล — รอรอบอัปเดตถัดไป</div>';
   const F=S.f,u=S.m==='a',fv=x=>u?km(x):fmt(Math.round(x)),day=D.day,role=S.strole||'all',sk=S.stsort||'iq',sd=S.stdir||-1;
   const sOk=x=>x&&(!F.zone||x.zone===F.zone)&&(!F.area||x.area===F.area)&&(!F.type||x.type===F.type)&&(!F.size||x.size===F.size)&&(!F.loc||x.loc===F.loc)&&(!F.shop||x.code===F.shop);
   const bySC={};SH.forEach((x,i)=>bySC[x.code]=i);
   const P={},SHT={};for(const r of ST.rows){const [code,nm,si,iq,inn,pq,pn,oq,on,w1,w2,w3,w4,td]=r;const o=P[code]||(P[code]={code,nm,iq:0,in:0,pq:0,pn:0,oq:0,on:0,w:[0,0,0,0],td:0,shops:{}});o.iq+=iq;o.in+=inn;o.pq+=pq;o.pn+=pn;o.oq+=oq;o.on+=on;o.w[0]+=w1;o.w[1]+=w2;o.w[2]+=w3;o.w[3]+=w4;o.td+=td;o.shops[si]=(o.shops[si]||0)+iq;
     const t=SHT[si]||(SHT[si]={iq:0,in:0,dev:0,sellers:new Set(),iqSellers:new Set()});t.iq+=iq;t.in+=inn;t.dev+=iq+pq+oq;t.sellers.add(code);if(iq>0)t.iqSellers.add(code)}
-  const RL=x=>x==='Apple Champion'?'Champion':x==='Apple Champion + RR_ITF_Apple'?'Champion + RR_ITF':x==='RR_ITF_Apple'?'RR_ITF':x==='Apple Star'?'Star':x;
-  const LIST=ST.apple.map(([code,th,rl,sc,g])=>{const si=bySC[sc],p=P[code]||{iq:0,in:0,pq:0,pn:0,oq:0,on:0,w:[0,0,0,0],td:0,shops:{},nm:''};const t=SHT[si]||{iq:0,in:0};
+  const RL=x=>x.replace(/Apple Champion/,'Champion').replace(/Apple Star/,'Star').replace(/RR_ITF_Apple|ITF_Apple/,'ITF');
+  const LIST=ST.apple.map(([code,th,rl,sc,g])=>{const pp=P[code],si=bySC[sc]!=null?bySC[sc]:(pp?+Object.keys(pp.shops).sort((a,b)=>pp.shops[b]-pp.shops[a])[0]:undefined),p=P[code]||{iq:0,in:0,pq:0,pn:0,oq:0,on:0,w:[0,0,0,0],td:0,shops:{},nm:''};const t=SHT[si]||{iq:0,in:0};
     return {code,th,role:RL(rl),g,si,s:SH[si],tsm:p.nm||'',iq:p.iq,in:p.in,pq:p.pq,oq:p.oq,dev:p.iq+p.pq+p.oq,w:p.w,td:p.td,found:!!P[code],other:Object.keys(p.shops).filter(x=>+x!==si&&p.shops[x]>0).map(x=>SH[x]?sn(SH[x].name):'').join(', '),shopIq:t.iq,shopIn:t.in}}).filter(x=>sOk(x.s));
   const ROLES=['all',...new Set(ST.apple.map(a=>RL(a[2])))];
   const L=LIST.filter(x=>role==='all'||x.role===role);
@@ -332,7 +332,7 @@ function vStaff(){const ST=D.staff;if(!ST||!ST.rows)return '<div class="card emp
   window.__stf=L;
   const th=(k,l,al)=>`<th data-sts="${k}" style="cursor:pointer;${al?'text-align:left':''}">${l}${sk===k?(sd<0?' ▼':' ▲'):''}</th>`;
   const ix=x=>!isFinite(x)?'–':`<span class="chip ${x>=1.2?'g':x>=.8?'y':'r'}">${x.toFixed(2)}×</span>`;
-  return `<section class="card"><div class="th"><div><h2>Staff Apple · ยอดขายรายบุคคล Dec 26</h2><div class="note">รายชื่อ Apple Champion / Apple Star / RR_ITF_Apple ${ST.apple.length} คน (ไฟล์ Name List Dec 26) · ยอดจาก TSM Daily Sales ตามรหัสพนักงานขาย (SALE_CODE) 1–${day} ${new Date(D.asof+'T00:00:00').toLocaleDateString('en-GB',{month:'short'})} บิลถึง ${esc(D.lastbill||'')} · ${u?'Net Amount (บาท)':'จำนวนเครื่อง'} · Productivity = iPhone ต่อวัน และ Index เทียบค่าเฉลี่ยของกลุ่มที่เลือก (1.00× = เท่าค่าเฉลี่ย)</div></div>
+  return `<section class="card"><div class="th"><div><h2>Staff Apple · ยอดขายรายบุคคล Dec 26</h2><div class="note">รายชื่อ Apple Champion / Apple Star / ITF Apple ${ST.apple.length} คน (ไฟล์ Name List Dec 2026 · ปรับตามผลยืนยันจากสาขา) · ยอดจาก TSM Daily Sales ตามรหัสพนักงานขาย (SALE_CODE) 1–${day} ${new Date(D.asof+'T00:00:00').toLocaleDateString('en-GB',{month:'short'})} บิลถึง ${esc(D.lastbill||'')} · ${u?'Net Amount (บาท)':'จำนวนเครื่อง'} · Productivity = iPhone ต่อวัน และ Index เทียบค่าเฉลี่ยของกลุ่มที่เลือก (1.00× = เท่าค่าเฉลี่ย)</div></div>
    <div style="display:flex;gap:8px;flex-wrap:wrap"><div class="seg">${ROLES.map(r=>`<button data-strole="${esc(r)}" class="${role===r?'on':''}">${r==='all'?'ทุก Role':esc(r)}</button>`).join('')}</div><button class="btn blue" id="stx">คัดลอกไป Excel</button></div></div></section>
   <section class="kpis">
    <div class="card kpi" style="--c:#475569"><div class="kl">STAFF ในรายชื่อ</div><div class="kv num">${fmt(L.length)}</div><div class="ks">มียอด iPhone ${L.length-T.zero} คน · ยังไม่มียอด ${T.zero} คน</div></div>
