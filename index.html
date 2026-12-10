@@ -170,7 +170,7 @@ textarea{width:100%;min-height:300px;border:1px solid var(--line);border-radius:
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ICON={week:'<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4M7 13h3M7 17h3M14 13h3M14 17h3"/>',daily:'<path d="M3 17l5-5 4 3 8-8"/><path d="M14 7h6v6"/>',overview:'<path d="M3 3h8v8H3zM13 3h8v5h-8zM13 10h8v11h-8zM3 13h8v8H3z"/>',brand:'<path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9z"/>',model:'<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>',rank:'<path d="M6 20V10M12 20V4M18 20v-7"/>',staff:'<circle cx="9" cy="8" r="3.2"/><path d="M3 20c.6-3.4 3-5.5 6-5.5s5.4 2.1 6 5.5"/><circle cx="17" cy="9" r="2.4"/><path d="M16 14.6c2.6.2 4.4 2 5 5.4"/>',app:'<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><circle cx="12" cy="9" r="2.2"/><path d="M9 15c.8-1.3 1.8-2 3-2s2.2.7 3 2"/>',stock:'<path d="M3 7l9-4 9 4-9 4z"/><path d="M3 12l9 4 9-4M3 17l9 4 9-4"/>'};
-const TABS=[['overview','Overview Area'],['daily','ALL BRAND · Daily · WoW · MoM'],['week','Target 8779 · Week'],['brand','By Brand'],['model','By Model'],['rank','Shop Ranking'],['stock','Stock vs Sale Out'],['app','iPhone · สาขา APP'],['staff','Staff Apple']];
+const TABS=[['overview','Overview Area'],['daily','ALL BRAND · Daily · WoW · MoM'],['week','Target 8779 · Week'],['brand','By Brand'],['model','By Model'],['rank','Shop Ranking'],['stock','Stock vs Sale Out'],['app','iPhone · สาขา APP'],['staff','Staff Apple'],['pop20','Focus Tecno POP 20']];
 const GRP={ALL:'ALL DEVICE','APPLE IPHONE':'iPhone','APPLE IPAD':'iPad'};let PILLS=[];
 const gOk=md=>S.grp==='ALL'||(S.grp.startsWith('b:')?md.brand===S.grp.slice(2):md.cat===S.grp);
 const gName=()=>S.grp.startsWith('b:')?S.grp.slice(2):(GRP[S.grp]||S.grp);
@@ -226,7 +226,7 @@ function opts(id,label,vals,cur,lab=v=>v){$(id).innerHTML=`<option value="">${la
 function syncChrome(){
   const cnt={};MD.forEach(m=>cnt[m.cat]=(cnt[m.cat]||new Set()).add(m.brand));
   if(!PILLS.length){const tg={};for(const r of ROWS)if(r.md.cat==='INTER BRAND'&&r.md.brand!=='OTHER')tg[r.md.brand]=(tg[r.md.brand]||0)+r.ta+r.aa;PILLS=[['ALL','ALL DEVICE'],['APPLE IPHONE','iPhone'],['APPLE IPAD','iPad'],...Object.entries(tg).sort((a,b)=>b[1]-a[1]).map(([b])=>['b:'+b,b])]}
-  const STF=S.tab==='staff',PL=STF?PILLS.filter(p=>p[0]==='APPLE IPHONE'||p[0]==='APPLE IPAD'):PILLS,G=STF&&S.grp!=='APPLE IPAD'?'APPLE IPHONE':S.grp;
+  const STF=S.tab==='staff',PL=S.tab==='pop20'?[]:STF?PILLS.filter(p=>p[0]==='APPLE IPHONE'||p[0]==='APPLE IPAD'):PILLS,G=STF&&S.grp!=='APPLE IPAD'?'APPLE IPHONE':S.grp;
   $('#pills').innerHTML=PL.map(([g,l])=>`<button class="cp${G===g?' on':''}" data-g="${esc(g)}">${esc(l)}</button>`).join('');
   const u=a=>[...new Set(a)].sort();
   opts('#f-zone','Zone',u(SH.map(s=>s.zone)),S.f.zone);
@@ -439,11 +439,50 @@ function vStaff(){let ST=D.staff;if(!ST||!ST.rows)return '<div class="card empty
 function stCopy(){const L=window.__stf||[],{IP,PN,ON}=window.__stfP||{IP:false,PN:'iPhone',ON:'iPad'};const q=x=>IP?x.pq:x.iq,nt=x=>IP?x.pn:x.in;const T=[['Rank','EMP_ID','Name','Role','Shop Code','Shop','Area',PN+' Qty',PN+' Net',PN+'/Day','Index','% of Shop '+PN,'Nov same period','Growth','Nov full month',ON,'Other Device','Total Device',...(IP?[]:['W1','W2','W3','W4','Today'])].join('\t'),
   ...L.map(x=>[x.rank,x.code,x.th,x.role,x.s?x.s.code:'',x.s?sn(x.s.name):'',x.s?x.s.area:'',q(x),Math.round(nt(x)),(q(x)/D.day).toFixed(2),isFinite(x.idx)?x.idx.toFixed(2):'',isFinite(x.share)?(x.share*100).toFixed(1)+'%':'',x.lmS||0,isFinite(x.gr)?(x.gr*100).toFixed(0)+'%':'',x.lmF||0,IP?x.iq:x.pq,x.oq,x.dev,...(IP?[]:[...x.w,x.td])].join('\t'))];
   navigator.clipboard.writeText(T.join('\n')).then(()=>toast('คัดลอกแล้ว — วางใน Excel ได้เลย'),()=>toast('คัดลอกไม่สำเร็จ'))}
+
+/* ---------- Focus Tecno POP 20 ---------- */
+function vPop(){const FP=D.pop20;if(!FP)return '<div class="card empty">ยังไม่มี Target POP 20</div>';
+  const F=S.f,day=D.day,DM=D.days,lv=S.plv||'area',sk=S.psort||'t',sd=S.pdir||-1;
+  const sOk=x=>(!F.zone||x.zone===F.zone)&&(!F.area||x.area===F.area)&&(!F.type||x.type===F.type)&&(!F.size||x.size===F.size)&&(!F.loc||x.loc===F.loc)&&(!F.shop||x.code===F.shop);
+  const re=new RegExp(FP.match,'i'),SK=(D.sku&&D.sku.items||[]).filter(x=>re.test(x[1])&&!/\b(DEMO|DEM|DM)\b/i.test(x[1]));
+  const bySC={};SH.forEach((x,i)=>bySC[x.code]=i);const P={};const get=si=>P[si]||(P[si]={si,t:0,a:0,st:0,l4:0});
+  for(const [sc,t] of Object.entries(FP.target)){const si=bySC[sc];if(si!==undefined)get(si).t+=t}
+  const SKT=SK.map(x=>({code:x[0],desc:x[1],a:0,st:0,l4:0}));
+  SK.forEach((x,k)=>{const Y=x[4]||[];for(let i=0;i<Y.length;i+=4){const sh=SH[Y[i]];if(!sh||!sOk(sh))continue;const o=get(Y[i]);o.st+=Y[i+1];o.a+=Y[i+2];o.l4+=Y[i+3];SKT[k].st+=Y[i+1];SKT[k].a+=Y[i+2];SKT[k].l4+=Y[i+3]}});
+  const rg=sh=>FP.region[sh.code]||(sh.zone==='BMA'?'BMA':'UPC (ไม่มี Target)');
+  const shops=Object.values(P).map(o=>({...o,s:SH[o.si]})).filter(o=>o.s&&sOk(o.s));
+  const met=o=>{o.ach=o.t?o.a/o.t:NaN;o.rr=o.a/day*DM;o.prr=o.t?o.rr/o.t:NaN;o.gap=Math.max(0,o.t-o.a);o.need=DM>day?o.gap/(DM-day):0;o.cov=o.gap?o.st/o.gap:Infinity;return o};
+  const key={region:o=>rg(o.s),area:o=>o.s.area,type:o=>o.s.type,shop:o=>o.s.code}[lv];
+  const G={};for(const o of shops){const k=key(o),g=G[k]||(G[k]={k,t:0,a:0,st:0,l4:0,n:0,z:0,zs:0,s:lv==='shop'?o.s:null});g.t+=o.t;g.a+=o.a;g.st+=o.st;g.l4+=o.l4;g.n++;if(o.t&&o.a<=0)g.z++;if(o.st<=0)g.zs++}
+  const rows=Object.values(G).map(met);const T=met(shops.reduce((t,o)=>(t.t+=o.t,t.a+=o.a,t.st+=o.st,t.l4+=o.l4,t.n++,t.z+=o.t&&o.a<=0?1:0,t.zs+=o.st<=0?1:0,t),{t:0,a:0,st:0,l4:0,n:0,z:0,zs:0}));
+  const sv={k:o=>lv==='shop'?sn(o.s.name):o.k,t:o=>o.t,a:o=>o.a,ach:o=>isFinite(o.ach)?o.ach:-1,rr:o=>o.rr,prr:o=>isFinite(o.prr)?o.prr:-1,gap:o=>o.gap,need:o=>o.need,st:o=>o.st,cov:o=>isFinite(o.cov)?o.cov:1e9,z:o=>o.z,zs:o=>o.zs}[sk]||(o=>o.t);
+  rows.sort((p,q)=>{const x=sv(p),y=sv(q);return (typeof x==='string'?x.localeCompare(y):x-y)*sd});window.__pop={rows,lv,T};
+  const pc=v=>isFinite(v)?`<b class="${v>=1?'g':v>=.8?'':'r'}">${(v*100).toFixed(0)}%</b>`:'<span style="color:var(--mut)">–</span>',bar=v=>isFinite(v)?`<div class="mini" style="min-width:70px"><i style="width:${Math.min(100,v*100)}%;background:${v>=1?'#10B981':v>=.8?'#F59E0B':'#EF4444'}"></i></div>`:'';
+  const th=(k,l,al)=>`<th data-psort="${k}" style="cursor:pointer;${al?'text-align:left':''}">${l}${sk===k?(sd<0?' ▼':' ▲'):''}</th>`;
+  const LV=[['region','Region'],['area','Area'],['type','Type Shop'],['shop','Shop']];
+  const stk=o=>o.st<=0?'<span class="chip r">ไม่มีของ</span>':o.gap>0&&o.st<o.gap?`<span class="chip y">ขาด ${fmt(o.gap-o.st)}</span>`:'<span class="chip g">พอ</span>';
+  return `<section class="card"><div class="th"><div><h2>Focus Tecno POP 20 · Target vs Actual</h2><div class="note">SKU: ${SK.map(x=>esc(x[1].replace(/^H\/S,TECNO,/,''))).join(' · ')||'ไม่พบ'} · ไม่รวมเครื่อง Demo · Actual 1–${day} บิลถึง ${esc(D.lastbill||'')} · Target จาก ${esc(FP.src||'')} · RR = Actual ÷ ${day} วัน × ${DM} · %RR = RR ÷ Target · Stock = คงเหลือปัจจุบัน · ใช้ตัวกรองด้านบนได้ (หน่วย: เครื่อง)</div></div><button class="btn blue" id="popx">คัดลอกไป Excel</button></div>
+  <div class="kpis" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-top:10px">
+   <div class="kpi"><div class="kl">TARGET</div><div class="kv num">${fmt(T.t)}</div><div class="ks">${fmt(Object.keys(FP.target).length)} สาขาที่มี Target</div></div>
+   <div class="kpi"><div class="kl">ACTUAL</div><div class="kv num">${fmt(T.a)}</div><div class="ks">%Ach ${pc(T.ach)} · Gap ${fmt(T.gap)}</div></div>
+   <div class="kpi"><div class="kl">RUN RATE</div><div class="kv num">${fmt(Math.round(T.rr))}</div><div class="ks">%RR ${pc(T.prr)} · ต้องขาย ${T.need.toFixed(1)} / วัน</div></div>
+   <div class="kpi"><div class="kl">STOCK</div><div class="kv num">${fmt(T.st)}</div><div class="ks">${isFinite(T.cov)?'Stock ÷ Gap = '+T.cov.toFixed(2)+'×':'ถึง Target แล้ว'} · ขาย 4W ${fmt(T.l4)}</div></div>
+   <div class="kpi"><div class="kl">สาขามี Target แต่ยังไม่มียอด</div><div class="kv num r">${fmt(T.z)}</div><div class="ks">ไม่มี Stock ${fmt(T.zs)} สาขา</div></div>
+  </div></section>
+  <section class="card"><div class="th"><div><h2>ราย ${LV.find(x=>x[0]===lv)[1]} · ${rows.length} แถว</h2><div class="note">คลิกหัวคอลัมน์เพื่อเรียง · Stock สถานะ: เทียบ Stock กับ Gap ที่ยังต้องขาย</div></div><div class="seg">${LV.map(([k,l])=>`<button data-plv="${k}" class="${lv===k?'on':''}">${l}</button>`).join('')}</div></div>
+  <div class="tw" style="max-height:640px"><table><thead><tr>${lv==='shop'?th('k','Shop',1)+'<th style="text-align:left">Region</th><th style="text-align:left">Area</th><th style="text-align:left">Type</th>':th('k',LV.find(x=>x[0]===lv)[1],1)+'<th>สาขา</th>'}${th('t','Target')}${th('a','Actual')}${th('ach','%Ach')}<th></th>${th('rr','Run Rate')}${th('prr','%RR')}${th('gap','Gap')}${th('need','ต้องขาย/วัน')}${th('st','Stock')}<th>สถานะ Stock</th>${lv==='shop'?'':th('z','Target แต่ 0 ขาย')+th('zs','0 Stock')}</tr></thead>
+  <tbody>${rows.map(o=>`<tr><td class="tl stk"><b>${esc(lv==='shop'?sn(o.s.name):o.k)}</b></td>${lv==='shop'?`<td class="tl" style="font-size:12px">${esc(rg(o.s))}</td><td class="tl" style="font-size:12px;color:var(--mut)">${esc(o.s.area)}</td><td class="tl" style="font-size:12px">${esc(o.s.type)}</td>`:`<td class="num">${o.n}</td>`}<td class="num">${fmt(o.t)}</td><td class="num"><b>${fmt(o.a)}</b></td><td class="num">${pc(o.ach)}</td><td>${bar(o.ach)}</td><td class="num">${fmt(Math.round(o.rr))}</td><td class="num">${pc(o.prr)}</td><td class="num">${fmt(o.gap)}</td><td class="num">${o.need.toFixed(1)}</td><td class="num"><b>${fmt(o.st)}</b></td><td>${stk(o)}</td>${lv==='shop'?'':`<td class="num ${o.z?'r':''}">${o.z}</td><td class="num ${o.zs?'r':''}">${o.zs}</td>`}</tr>`).join('')}
+  <tr style="font-weight:800;background:var(--soft)"><td class="tl">รวม</td>${lv==='shop'?'<td></td><td></td><td></td>':`<td class="num">${T.n}</td>`}<td class="num">${fmt(T.t)}</td><td class="num">${fmt(T.a)}</td><td class="num">${pc(T.ach)}</td><td>${bar(T.ach)}</td><td class="num">${fmt(Math.round(T.rr))}</td><td class="num">${pc(T.prr)}</td><td class="num">${fmt(T.gap)}</td><td class="num">${T.need.toFixed(1)}</td><td class="num">${fmt(T.st)}</td><td>${stk(T)}</td>${lv==='shop'?'':`<td class="num">${T.z}</td><td class="num">${T.zs}</td>`}</tr></tbody></table></div></section>
+  <section class="card"><div class="th"><div><h2>ราย SKU (สี)</h2><div class="note">ตามตัวกรองด้านบน</div></div></div><div class="tw"><table><thead><tr><th style="text-align:left">SKU</th><th style="text-align:left">รุ่น / สี</th><th>Actual MTD</th><th>ขาย 4W</th><th>Stock</th><th>Stock ÷ ขายต่อวัน (4W)</th></tr></thead><tbody>${SKT.map(x=>`<tr><td class="tl">${esc(x.code)}</td><td class="tl">${esc(x.desc.replace(/^H\/S,TECNO,/,''))}</td><td class="num"><b>${fmt(x.a)}</b></td><td class="num">${fmt(x.l4)}</td><td class="num">${fmt(x.st)}</td><td class="num">${x.l4?(x.st/(x.l4/28)).toFixed(0)+' วัน':'–'}</td></tr>`).join('')}</tbody></table></div></section>`}
+function popCopy(){const P=window.__pop;if(!P)return;const lv=P.lv,h=lv==='shop'?['Shop Code','Shop','Region','Area','Type']:[lv==='region'?'Region':lv==='area'?'Area':'Type Shop','Shops'];
+  const rg=sh=>D.pop20.region[sh.code]||sh.zone;
+  const T=[[...h,'Target','Actual','%Ach','Run Rate','%RR','Gap','Need/Day','Stock'].join('\t'),...P.rows.map(o=>[...(lv==='shop'?[o.s.code,sn(o.s.name),rg(o.s),o.s.area,o.s.type]:[o.k,o.n]),o.t,o.a,isFinite(o.ach)?(o.ach*100).toFixed(1)+'%':'',Math.round(o.rr),isFinite(o.prr)?(o.prr*100).toFixed(1)+'%':'',o.gap,o.need.toFixed(1),o.st].join('\t'))];
+  navigator.clipboard.writeText(T.join('\n')).then(()=>toast('คัดลอกแล้ว'),()=>toast('คัดลอกไม่สำเร็จ'))}
 /* ---------- render ---------- */
 function render(){syncChrome();const rs=filtered();
-  if(!rs.length&&S.tab!=='app'&&S.tab!=='staff'){$('#out').innerHTML='<div class="card empty">ไม่มีข้อมูลตามตัวกรองนี้ — ลองกด Clear Filters</div>';return}
+  if(!rs.length&&S.tab!=='app'&&S.tab!=='staff'&&S.tab!=='pop20'){$('#out').innerHTML='<div class="card empty">ไม่มีข้อมูลตามตัวกรองนี้ — ลองกด Clear Filters</div>';return}
   $('#mlab').style.display=S.tab==='daily'?'':'none';
-  $('#out').innerHTML=({daily:vDaily,overview:vOverview,brand:vBrand,model:vModel,rank:vRank,stock:vStock,app:vApp,staff:vStaff,week:vWeek})[S.tab](rs);if(S.tab==='daily')drawDaily()}
+  $('#out').innerHTML=({daily:vDaily,overview:vOverview,brand:vBrand,model:vModel,rank:vRank,stock:vStock,app:vApp,staff:vStaff,week:vWeek,pop20:vPop})[S.tab](rs);if(S.tab==='daily')drawDaily()}
 function onOut(e){
   if(S.tab==='stock'&&stockClick(e))return;
   const t=e.target;let b;
@@ -464,6 +503,9 @@ function onOut(e){
   else if(t.closest('#appx'))appCopy();
   else if(b=t.closest('[data-hm]')){const [A,T]=b.dataset.hm.split('|'),c=S.stf||{};S.stf=((c.area||'')===A&&(c.type||'')===T&&!c.shop)?{}:{area:A,type:T};render();const e=$('#stTbl');if(e&&S.stf.area!==undefined)e.scrollIntoView({behavior:'smooth',block:'start'})}
   else if(t.closest('#stinsx')){const x=window.__stIns;if(x)navigator.clipboard.writeText(x).then(()=>toast('คัดลอกสรุปแล้ว'),()=>toast('คัดลอกไม่สำเร็จ'))}
+  else if(b=t.closest('[data-plv]')){S.plv=b.dataset.plv;render()}
+  else if(b=t.closest('[data-psort]')){const k=b.dataset.psort;if(S.psort===k)S.pdir=-(S.pdir||-1);else{S.psort=k;S.pdir=k==='k'?1:-1}render()}
+  else if(t.closest('#popx'))popCopy();
   else if(b=t.closest('[data-stclr]')){S[b.dataset.stclr]={};render()}
   else if(b=t.closest('[data-strole]')){S.strole=b.dataset.strole;render()}
   else if(b=t.closest('[data-sts]')){const k=b.dataset.sts;S.stdir=S.stsort===k?-(S.stdir||-1):(['name','shop','role'].includes(k)?1:-1);S.stsort=k;render()}
