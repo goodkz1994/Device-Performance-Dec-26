@@ -486,7 +486,35 @@ function vPop(){const FP=D.pop20;if(!FP)return '<div class="card empty">ยั�
   <tbody>${rows.map(o=>`<tr><td class="tl stk"><b>${esc(lv==='shop'?sn(o.s.name):o.k)}</b></td>${lv==='shop'?`<td class="tl" style="font-size:12px">${esc(rg(o.s))}</td><td class="tl" style="font-size:12px;color:var(--mut)">${esc(o.s.area)}</td><td class="tl" style="font-size:12px">${esc(o.s.type)}</td>`:`<td class="num">${o.n}</td>`}<td class="num">${fmt(o.t)}</td><td class="num"><b>${fmt(o.a)}</b></td><td class="num">${pc(o.ach)}</td><td>${bar(o.ach)}</td><td class="num">${fmt(Math.round(o.rr))}</td><td class="num">${pc(o.prr)}</td><td class="num">${fmt(o.gap)}</td><td class="num">${o.need.toFixed(1)}</td><td class="num"><b>${fmt(o.st)}</b></td><td>${stk(o)}</td>${lv==='shop'?'':`<td class="num ${o.z?'r':''}">${o.z}</td><td class="num ${o.zs?'r':''}">${o.zs}</td>`}</tr>`).join('')}
   <tr style="font-weight:800;background:var(--soft)"><td class="tl">รวม</td>${lv==='shop'?'<td></td><td></td><td></td>':`<td class="num">${T.n}</td>`}<td class="num">${fmt(T.t)}</td><td class="num">${fmt(T.a)}</td><td class="num">${pc(T.ach)}</td><td>${bar(T.ach)}</td><td class="num">${fmt(Math.round(T.rr))}</td><td class="num">${pc(T.prr)}</td><td class="num">${fmt(T.gap)}</td><td class="num">${T.need.toFixed(1)}</td><td class="num">${fmt(T.st)}</td><td>${stk(T)}</td>${lv==='shop'?'':`<td class="num">${T.z}</td><td class="num">${T.zs}</td>`}</tr></tbody></table></div></section>
   ${daily}
+  ${popPeople(FP,sOk,rg,day,DM)}
   <section class="card"><div class="th"><div><h2>ราย SKU (สี)</h2><div class="note">ตามตัวกรองด้านบน</div></div></div><div class="tw"><table><thead><tr><th style="text-align:left">SKU</th><th style="text-align:left">รุ่น / สี</th><th>Actual MTD</th><th>ขาย 4W</th><th>Stock</th><th>Stock ÷ ขายต่อวัน (4W)</th></tr></thead><tbody>${SKT.map(x=>`<tr><td class="tl">${esc(x.code)}</td><td class="tl">${esc(x.desc.replace(/^H\/S,TECNO,/,''))}</td><td class="num"><b>${fmt(x.a)}</b></td><td class="num">${fmt(x.l4)}</td><td class="num">${fmt(x.st)}</td><td class="num">${x.l4?(x.st/(x.l4/28)).toFixed(0)+' วัน':'–'}</td></tr>`).join('')}</tbody></table></div></section>`}
+
+function popPeople(FP,sOk,rg,day,DM){if(!FP.emp)return '';const bySC={};SH.forEach((x,i)=>bySC[x.code]=i);
+  const SP={},SPS={};for(const [sc,sale,q] of FP.sp||[]){SP[sale]=(SP[sale]||0)+q;(SPS[sale]=SPS[sale]||{})[sc]=(SPS[sale][sc]||0)+q}
+  const NM={};if(D.staff)for(const r of D.staff.rows)if(r[1])NM[r[0]]=r[1];
+  const inList=new Set(FP.emp.map(e=>e[0]));const fl=S.ppf||'all',sk=S.ppsort||'a',sd=S.ppdir||-1;
+  let L=FP.emp.map(([e,nm,sc,t,pos,typ])=>{const sh=SH[bySC[sc]];const a=SP[e]||0;return {e,nm,sh,sc,t,pos,typ,a,list:1}});
+  for(const [sale,a] of Object.entries(SP))if(!inList.has(sale)&&a){const sc=Object.entries(SPS[sale]).sort((p,q)=>q[1]-p[1])[0][0];L.push({e:sale,nm:NM[sale]||'',sh:SH[bySC[sc]],sc,t:0,pos:'',typ:'ไม่อยู่ในรายชื่อ',a,list:0})}
+  L=L.filter(x=>x.sh&&sOk(x.sh));L.forEach(x=>{x.ach=x.t?x.a/x.t:NaN;x.rr=x.a/day*DM;x.prr=x.t?x.rr/x.t:NaN;x.gap=x.a-x.t});
+  const T={n:L.filter(x=>x.list).length,t:0,a:0,hit:0,z:0,nl:0,nla:0};for(const x of L){T.t+=x.t;T.a+=x.a;if(x.list){if(x.a>=x.t&&x.t)T.hit++;if(x.a<=0)T.z++}else{T.nl++;T.nla+=x.a}}
+  const V=L.filter(x=>fl==='all'||(fl==='zero'?x.list&&x.a<=0:fl==='hit'?x.list&&x.t&&x.a>=x.t:fl==='nl'?!x.list:true));
+  const sv={nm:x=>x.nm||x.e,shop:x=>x.sh?sn(x.sh.name):'',area:x=>x.sh?x.sh.area:'',t:x=>x.t,a:x=>x.a,ach:x=>isFinite(x.ach)?x.ach:-1,rr:x=>x.rr,prr:x=>isFinite(x.prr)?x.prr:-1,gap:x=>x.gap}[sk]||(x=>x.a);
+  V.sort((p,q)=>{const x=sv(p),y=sv(q);return (typeof x==='string'?x.localeCompare(y):x-y)*sd||q.a-p.a});window.__popp=V;
+  const pc=v=>isFinite(v)?`<b class="${v>=1?'g':v>=.8?'':'r'}">${(v*100).toFixed(0)}%</b>`:'<span style="color:var(--mut)">–</span>';
+  const th=(k,l,al)=>`<th data-ppsort="${k}" style="cursor:pointer;${al?'text-align:left':''}">${l}${sk===k?(sd<0?' ▼':' ▲'):''}</th>`;
+  const FL=[['all','ทั้งหมด'],['zero','ยังไม่มียอด'],['hit','ถึงเป้าแล้ว'],['nl','ไม่อยู่ในรายชื่อ']];
+  return `<section class="card"><div class="th"><div><h2>ยอดขายรายบุคคล POP 20 · ${fmt(V.length)} คน</h2><div class="note">รายชื่อ + Target ต่อคนจากไฟล์ Tecno (WW) · Actual ตามรหัสพนักงานขาย (SALE_CODE) ใน TSM · ไม่รวม Demo · RR = Actual ÷ ${day} × ${DM} · ใช้ตัวกรองด้านบนได้ · คนที่ขายได้แต่ไม่อยู่ในรายชื่อแสดงแยก (Target 0)</div></div><button class="btn" id="poppx">คัดลอกไป Excel</button></div>
+  <div class="kpis" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin:8px 0">
+   <div class="kpi"><div class="kl">พนักงานในรายชื่อ</div><div class="kv num">${fmt(T.n)}</div><div class="ks">Target รวม ${fmt(T.t)}</div></div>
+   <div class="kpi"><div class="kl">ถึงเป้าแล้ว</div><div class="kv num g">${fmt(T.hit)}</div><div class="ks">${pc(T.n?T.hit/T.n:NaN)} ของรายชื่อ</div></div>
+   <div class="kpi"><div class="kl">ยังไม่มียอด</div><div class="kv num r">${fmt(T.z)}</div><div class="ks">${pc(T.n?T.z/T.n:NaN)} ของรายชื่อ</div></div>
+   <div class="kpi"><div class="kl">ขายได้แต่ไม่อยู่ในรายชื่อ</div><div class="kv num">${fmt(T.nl)}</div><div class="ks">${fmt(T.nla)} เครื่อง</div></div>
+  </div>
+  <div class="seg" style="margin-bottom:8px">${FL.map(([k,l])=>`<button data-ppf="${k}" class="${fl===k?'on':''}">${l}</button>`).join('')}</div>
+  <div class="tw" style="max-height:640px"><table><thead><tr><th>#</th>${th('nm','พนักงาน',1)}<th style="text-align:left">ตำแหน่ง</th>${th('shop','สาขา',1)}${th('area','Area / Region',1)}${th('t','Target')}${th('a','Actual')}${th('ach','%Ach')}${th('rr','RR')}${th('prr','%RR')}${th('gap','Gap')}</tr></thead>
+  <tbody>${V.map((x,i)=>`<tr class="${x.list&&x.a<=0?'bot':''}"><td class="num">${i+1}</td><td class="tl"><b>${esc(x.nm||'–')}</b><br><small style="color:var(--mut)">${esc(x.e)}</small></td><td class="tl" style="font-size:12px">${esc(x.typ)}${x.pos?'<br><small style="color:var(--mut)">'+esc(x.pos)+'</small>':''}</td><td class="tl">${esc(x.sh?sn(x.sh.name):x.sc)}</td><td class="tl" style="font-size:12px">${esc(x.sh?x.sh.area:'')}<br><small style="color:var(--mut)">${esc(x.sh?rg(x.sh):'')} · ${esc(x.sh?x.sh.type:'')}</small></td><td class="num">${x.t||'–'}</td><td class="num"><b>${fmt(x.a)}</b></td><td class="num">${pc(x.ach)}</td><td class="num">${x.rr.toFixed(1)}</td><td class="num">${pc(x.prr)}</td><td class="num ${x.gap<0?'r':'g'}">${x.gap>0?'+':''}${fmt(x.gap)}</td></tr>`).join('')}</tbody></table></div></section>`}
+function popPCopy(){const V=window.__popp;if(!V)return;const T=[['EMP_ID','Name','Type','Position','Shop Code','Shop','Area','Type Shop','Target','Actual','%Ach','RR','%RR','Gap'].join('\t'),...V.map(x=>[x.e,x.nm,x.typ,x.pos,x.sc,x.sh?sn(x.sh.name):'',x.sh?x.sh.area:'',x.sh?x.sh.type:'',x.t,x.a,isFinite(x.ach)?(x.ach*100).toFixed(0)+'%':'',x.rr.toFixed(1),isFinite(x.prr)?(x.prr*100).toFixed(0)+'%':'',x.gap].join('\t'))];
+  navigator.clipboard.writeText(T.join('\n')).then(()=>toast('คัดลอกแล้ว'),()=>toast('คัดลอกไม่สำเร็จ'))}
 function popDCopy(){const P=window.__popd;if(!P)return;const h=[P.lv==='shop'?'Shop':P.lv,...[...Array(P.ND)].map((_,i)=>'D'+(i+1)),'Total'];
   const T=[h.join('\t'),...P.DR.map(g=>[P.lv==='shop'?sn(g.s.name):g.k,...g.v,g.v.reduce((a,b)=>a+b,0)].join('\t')),['Total',...P.DT,P.DT.reduce((a,b)=>a+b,0)].join('\t')];
   navigator.clipboard.writeText(T.join('\n')).then(()=>toast('คัดลอกแล้ว'),()=>toast('คัดลอกไม่สำเร็จ'))}
@@ -592,6 +620,9 @@ function onOut(e){
   else if(b=t.closest('[data-plv]')){S.plv=b.dataset.plv;render()}
   else if(b=t.closest('[data-psort]')){const k=b.dataset.psort;if(S.psort===k)S.pdir=-(S.pdir||-1);else{S.psort=k;S.pdir=k==='k'?1:-1}render()}
   else if(b=t.closest('[data-asort]')){const k=b.dataset.asort;if(S.asort===k)S.adir=-(S.adir||-1);else{S.asort=k;S.adir=k==='k'?1:-1}render()}
+  else if(b=t.closest('[data-ppsort]')){const k=b.dataset.ppsort;if(S.ppsort===k)S.ppdir=-(S.ppdir||-1);else{S.ppsort=k;S.ppdir=['nm','shop','area'].includes(k)?1:-1}render()}
+  else if(b=t.closest('[data-ppf]')){S.ppf=b.dataset.ppf;render()}
+  else if(t.closest('#poppx'))popPCopy();
   else if(t.closest('#popx'))popCopy();
   else if(t.closest('#popdx'))popDCopy();
   else if(t.closest('#a08x'))a08Copy();
