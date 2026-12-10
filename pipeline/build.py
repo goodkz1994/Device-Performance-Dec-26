@@ -143,6 +143,8 @@ out = dict(asof=asof, day=asd.day, days=days_in_month, month=asd.strftime('%b %Y
                 'phase': PH['src'], 'daily': 'Daily Sales Report 1 ต.ค. 2026 – วันล่าสุด · หน่วยเครื่อง ราย Shop × Brand × วัน'})
 if os.path.exists(os.path.join(P, 'focus_pop20.json')):
     out['pop20'] = load('focus_pop20.json'); out['pop20']['daily'] = FD.get('pop20', {})
+if os.path.exists(os.path.join(P, 'focus_a08.json')):
+    out['a08'] = load('focus_a08.json'); out['a08']['daily'] = FD.get('a08', {})
 json.dump(out, open(os.path.join(ROOT, 'data.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
 json.dump({'keys': keys, 'map': pmap}, open(os.path.join(P, 'prodmap.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
 tot = lambda i: sum(r[i] for r in rows)
