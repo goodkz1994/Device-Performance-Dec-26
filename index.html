@@ -699,7 +699,7 @@ function ipCsv(t){const R=(window.__ipcsv||{})[t];if(!R)return;let h,rows;
 /* ---------- render ---------- */
 function render(){syncChrome();const rs=filtered();
   if(!rs.length&&S.tab!=='app'&&S.tab!=='staff'&&S.tab!=='pop20'&&S.tab!=='a08'&&S.tab!=='ipst'){$('#out').innerHTML='<div class="card empty">ไม่มีข้อมูลตามตัวกรองนี้ — ลองกด Clear Filters</div>';return}
-  $('#mlab').style.display=S.tab==='daily'?'':'none';
+  $('#mlab').style.display=S.tab==='daily'?'':'none';document.querySelector('.fbar').style.display=['ipst','pop20','a08'].includes(S.tab)?'none':'';
   $('#out').innerHTML=({daily:vDaily,overview:vOverview,brand:vBrand,model:vModel,rank:vRank,stock:vStock,app:vApp,staff:vStaff,week:vWeek,pop20:vPop,a08:vA08,ipst:vIpst})[S.tab](rs);if(S.tab==='daily')drawDaily()}
 function onOut(e){
   if(S.tab==='stock'&&stockClick(e))return;
