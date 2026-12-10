@@ -22,7 +22,7 @@ for f in sys.argv[1:]:
         pass
     if '#END' not in raw: sys.exit(f'chunk file {f} has no #END marker (truncated?)')
     text += raw.split('#END')[0] + '\n'
-lines = re.findall(r'(?:(?<=[;"\n])|^)([MSDEKUPXYZNF]\|[^;"\n]*)', text)
+lines = re.findall(r'(?:(?<=[;"\n])|^)([MSDEKUPXYZNFQ]\|[^;"\n]*)', text)
 if not lines: sys.exit('no collector lines found')
 
 T = load('target.json'); PM = load('prodmap.json'); PH = load('phasing.json')
@@ -31,12 +31,14 @@ shops = T['shops']; sidx = {s[0]: i for i, s in enumerate(shops)}
 
 U = {}
 meta = None
-SKUD = {}; FD = {}; SKUX = collections.defaultdict(list); SKUY = collections.defaultdict(list)
+SKUD = {}; FD = {}; FQ = {}; SKUX = collections.defaultdict(list); SKUY = collections.defaultdict(list)
 for l in lines:
     a = l.split('|')
     if a[0] == 'M': meta = a
     elif a[0] == 'U': U[a[1]] = a[2]
     elif a[0] == 'P': SKUD[a[1]] = a[2]
+    elif a[0] == 'Q':
+        FQ.setdefault(a[1], []).append([a[2], a[3], int(float(a[4]))])
     elif a[0] == 'F':
         FD.setdefault(a[1], {})[a[2]] = [int(float(x)) if x else 0 for x in a[3].split('.')]
     elif a[0] == 'Y':
@@ -142,9 +144,9 @@ out = dict(asof=asof, day=asd.day, days=days_in_month, month=asd.strftime('%b %Y
                 'stock': f'Stock Balance Summary By Product (Retail) ณ {asd.day} {asd.strftime("%b")} {asd.year} · ไม่รวมเครื่อง DEMO',
                 'phase': PH['src'], 'daily': 'Daily Sales Report 1 ต.ค. 2026 – วันล่าสุด · หน่วยเครื่อง ราย Shop × Brand × วัน'})
 if os.path.exists(os.path.join(P, 'focus_pop20.json')):
-    out['pop20'] = load('focus_pop20.json'); out['pop20']['daily'] = FD.get('pop20', {})
+    out['pop20'] = load('focus_pop20.json'); out['pop20']['daily'] = FD.get('pop20', {}); out['pop20']['sp'] = FQ.get('pop20', [])
 if os.path.exists(os.path.join(P, 'focus_a08.json')):
-    out['a08'] = load('focus_a08.json'); out['a08']['daily'] = FD.get('a08', {})
+    out['a08'] = load('focus_a08.json'); out['a08']['daily'] = FD.get('a08', {}); out['a08']['sp'] = FQ.get('a08', [])
 json.dump(out, open(os.path.join(ROOT, 'data.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
 json.dump({'keys': keys, 'map': pmap}, open(os.path.join(P, 'prodmap.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
 tot = lambda i: sum(r[i] for r in rows)
