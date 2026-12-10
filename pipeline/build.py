@@ -22,7 +22,7 @@ for f in sys.argv[1:]:
         pass
     if '#END' not in raw: sys.exit(f'chunk file {f} has no #END marker (truncated?)')
     text += raw.split('#END')[0] + '\n'
-lines = re.findall(r'(?:(?<=[;"\n])|^)([MSDEKUPXYZNFQ]\|[^;"\n]*)', text)
+lines = re.findall(r'(?:(?<=[;"\n])|^)([MSDEKUPXYZNFQIJ]\|[^;"\n]*)', text)
 if not lines: sys.exit('no collector lines found')
 
 T = load('target.json'); PM = load('prodmap.json'); PH = load('phasing.json')
@@ -31,12 +31,16 @@ shops = T['shops']; sidx = {s[0]: i for i, s in enumerate(shops)}
 
 U = {}
 meta = None
-SKUD = {}; FD = {}; FQ = {}; SKUX = collections.defaultdict(list); SKUY = collections.defaultdict(list)
+SKUD = {}; FD = {}; FQ = {}; IPD = {}; JSD = {}; SKUX = collections.defaultdict(list); SKUY = collections.defaultdict(list)
 for l in lines:
     a = l.split('|')
     if a[0] == 'M': meta = a
     elif a[0] == 'U': U[a[1]] = a[2]
     elif a[0] == 'P': SKUD[a[1]] = a[2]
+    elif a[0] == 'I':
+        IPD[a[1] + '|' + a[2]] = [int(float(x)) if x else 0 for x in a[3].split('.')]
+    elif a[0] == 'J':
+        JSD[a[1] + '|' + a[2]] = [int(float(x)) if x else 0 for x in a[3].split('.')]
     elif a[0] == 'Q':
         FQ.setdefault(a[1], []).append([a[2], a[3], int(float(a[4]))])
     elif a[0] == 'F':
@@ -145,6 +149,24 @@ out = dict(asof=asof, day=asd.day, days=days_in_month, month=asd.strftime('%b %Y
                 'phase': PH['src'], 'daily': 'Daily Sales Report 1 ต.ค. 2026 – วันล่าสุด · หน่วยเครื่อง ราย Shop × Brand × วัน'})
 if os.path.exists(os.path.join(P, 'focus_pop20.json')):
     out['pop20'] = load('focus_pop20.json'); out['pop20']['daily'] = FD.get('pop20', {}); out['pop20']['sp'] = FQ.get('pop20', [])
+IPH_HIST = os.path.join(P, 'history', 'iphone_hist.json')
+if os.path.exists(IPH_HIST):
+    import datetime as _dt
+    ih = json.load(open(IPH_HIST)); st = _dt.date.fromisoformat(ih['start']); ms = _dt.date.fromisoformat(asof[:8] + '01')
+    off = (ms - st).days
+    def _dec(s): return [int(x) if x else 0 for x in s.split('.')] if s else []
+    def _enc(a):
+        s = '.'.join(str(v) if v else '' for v in a).rstrip('.'); return s
+    def _merge(H, Dm):
+        out = {}
+        for k, s in H.items():
+            a = _dec(s)[:off]; out[k] = a + [0] * (off - len(a))
+        for k, a in Dm.items():
+            base = out.get(k, [0] * off); out[k] = base[:off] + a
+        return {k: _enc(v) for k, v in out.items() if any(v)}
+    J = _merge(ih['J'], JSD)
+    nm = dict(ih.get('nm', {})); nm.update({k: v for k, v in SNAME.items() if v})
+    out['ipst'] = {'start': ih['start'], 'I': _merge(ih['I'], IPD), 'J': J, 'nm': {s.split('|')[0]: nm.get(s.split('|')[0], '') for s in J}}
 if os.path.exists(os.path.join(P, 'focus_a08.json')):
     out['a08'] = load('focus_a08.json'); out['a08']['daily'] = FD.get('a08', {}); out['a08']['sp'] = FQ.get('a08', [])
 json.dump(out, open(os.path.join(ROOT, 'data.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))

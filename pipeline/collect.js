@@ -23,6 +23,7 @@ window.__dv=(function(){
   const BR={IPH:'IPHONE',SS:'SAMSUNG',ADC:'ALLDOCUBE'};
   const OK=new Set(['SAMSUNG','OPPO','VIVO','XIAOMI','HONOR','HUAWEI','REALME','INFINIX','TECNO','ALLDOCUBE','IPHONE']);
   const brand=d=>{const f=d.split(',');if(f[0]==='IPAD')return 'IPAD';const t=(f[1]||'').split(' ')[0].toUpperCase();const b=BR[t]||t;return OK.has(b)?b:'OTHER'};
+  const ipm=d=>{const m=/^H\/S,IPH\s*([^,]+)/i.exec(d);return m?m[1].replace(/\s+/g,'').toUpperCase():null};
   const FOCI={pop20:/^H\/S,TECNO,POP ?20/i,a08:/^H\/S,SS,GALAXY A08,4G,4\/64/i};const FOCUS={test:d=>Object.values(FOCI).some(r=>r.test(d))};const fkey=d=>Object.keys(FOCI).find(k=>FOCI[k].test(d));
   const isDev=d=>{const p=d.split(',')[0];return p==='H/S'||p==='IPAD'};
   function parse(t){const out=[];let row=[],f='',q=false;for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c=='"'){if(t[i+1]=='"'){f+='"';i++}else q=false}else f+=c}else if(c=='"')q=true;else if(c==','){row.push(f);f=''}else if(c=='\n'){row.push(f.replace(/\r$/,''));out.push(row);row=[];f=''}else f+=c}if(f||row.length){row.push(f);out.push(row)}return out}
@@ -47,7 +48,7 @@ window.__dv=(function(){
     const base=templateUrl();
     const u=new URL(base);u.searchParams.set('report','daily_sales');u.searchParams.set('company','1003');u.searchParams.set('date_from',ddmmyyyy(from));u.searchParams.set('date_to',ddmmyyyy(today));u.searchParams.set('csv','1');
     const R=parse(new TextDecoder('windows-874').decode(await (await fetch(u.toString(),{credentials:'include'})).arrayBuffer()));const H=R.shift();const ix=n=>H.indexOf(n);
-    const S={},Dc={},Dn={},U={},LWB=[],Z={},NM={},FC={},FS={};let last='00:00',n=0;
+    const S={},Dc={},Dn={},U={},LWB=[],Z={},NM={},FC={},FS={},IPX={},JSX={};let last='00:00',n=0;
     const keyOf=(code,d)=>{const k=MAP[code.slice(4)];if(k===undefined){U[code]=d;return 'c'+code}return k};
     for(const x of R){if(x.length<H.length)continue;const d=x[ix('DESCRIPTION')];if(!isDev(d)||/\b(DEMO|DEM|DM)\b/i.test(d))continue;const b=billParse(x[ix('BILL_DATE')]);if(!b)continue;
       const sg=x[ix('ORDER_STATUS')]==='CreditNote'?-1:1;const q=sg*(+x[ix('QTY')]),v=sg*(+x[ix('NET_AMOUNT')]);const shop=x[ix('SHOP_CODE')];const code=x[ix('PRODUCT_CODE')];
@@ -57,6 +58,7 @@ window.__dv=(function(){
       if(is4||isM){const xa=xk(code,shop);if(xa){XP[code]=d;if(is4)xa[4]+=q;if(isM){xa[2]+=q;xa[3]+=v}}const ya=yk(code,shop);if(ya){if(isM)ya[1]+=q;if(is4)ya[2]+=q}}
       if(isL)LWB.push([shop,k,q,v,b.hm]);
       if(!isM)continue;n++;a[0]+=q;a[1]+=v;if(SA[shop]!==undefined){const sc=(x[ix('SALE_CODE')]||'').trim()||'-';NM[sc]=(x[ix('SALE_NAME')]||'').trim();const zk=shop+'|'+sc,z=Z[zk]||(Z[zk]=new Array(11).fill(0)),c3=/^H\/S,IPH/.test(d)?0:/^IPAD/.test(d)?2:4;z[c3]+=q;z[c3+1]+=v;if(c3===0){const dd=b.d.getDate();z[dd<=8?6:dd<=15?7:dd<=22?8:9]+=q;if(isT)z[10]+=q}}{const dd=b.d.getDate(),wi=dd<=8?0:dd<=15?1:dd<=22?2:3;a[8+wi]+=q;a[12+wi]+=v}if(isT){a[2]+=q;a[3]+=v;if(b.hm>last)last=b.hm}
+      {const mt=ipm(d);if(mt){const di=b.d.getDate()-1,ik=shop+'|'+mt,ia=IPX[ik]||(IPX[ik]=new Array(nd).fill(0));ia[di]+=q;const sc=(x[ix('SALE_CODE')]||'').trim().replace(/[~,;|]/g,'')||'-';if(!NM[sc])NM[sc]=(x[ix('SALE_NAME')]||'').trim();const jk=sc+'|'+shop,ja=JSX[jk]||(JSX[jk]=new Array(nd).fill(0));ja[di]+=q}}
       if(FOCUS.test(d)){const fk=fkey(d)+'|'+shop,f=FC[fk]||(FC[fk]=new Array(nd).fill(0));f[b.d.getDate()-1]+=q;const qk=fk+'|'+((x[ix('SALE_CODE')]||'').trim().replace(/[~,;|]/g,'')||'-');FS[qk]=(FS[qk]||0)+q}
       const dk=shop+'|'+brand(d);const c=Dc[dk]||(Dc[dk]=new Array(nd).fill(0));c[b.d.getDate()-1]+=q;const cn=Dn[dk]||(Dn[dk]=new Array(nd).fill(0));cn[b.d.getDate()-1]+=v}
     for(const [shop,k,q,v,hm] of LWB){if(hm>last)continue;const sk=shop+'|'+k;const a=S[sk]||(S[sk]=new Array(16).fill(0));a[4]+=q;a[5]+=v}
@@ -73,6 +75,8 @@ window.__dv=(function(){
     {const by={};for(const [k,a] of Object.entries(Z)){const [sh,sc]=k.split('|');(by[sh]=by[sh]||[]).push(sc.replace(/[~,;|]/g,'')+'~'+a.map(Math.round).join('~').replace(/(~0)+$/,''))}for(const [sh,arr] of Object.entries(by))for(let i=0;i<arr.length;i+=12)lines.push('Z|'+sh+'|'+arr.slice(i,i+12).join(','));
      for(const [c,nm] of Object.entries(NM))lines.push('N|'+c.replace(/[~,;|]/g,'')+'|'+nm.replace(/[;|"]/g,' '))}
     for(const [k,q] of Object.entries(FS))lines.push('Q|'+k+'|'+q);
+    for(const [k,a] of Object.entries(IPX))lines.push('I|'+k+'|'+a.map(v=>v||'').join('.').replace(/\.+$/,''));
+    for(const [k,a] of Object.entries(JSX))lines.push('J|'+k+'|'+a.map(v=>v||'').join('.').replace(/\.+$/,''));
     for(const [k,a] of Object.entries(FC))lines.push('F|'+k+'|'+a.map(v=>v||'').join('.').replace(/\.+$/,''));
     for(const [k,a] of Object.entries(Dc))lines.push('D|'+k+'|'+a.map(v=>v||'').join('.').replace(/\.+$/,''));
     for(const [k,a] of Object.entries(Dn))lines.push('E|'+k+'|'+a.map(v=>Math.round(v/100)||'').join('.').replace(/\.+$/,''));
@@ -114,6 +118,16 @@ window.__dv=(function(){
     const R=parse(new TextDecoder('windows-874').decode(await (await fetch(u.toString(),{credentials:'include'})).arrayBuffer()));const H=R.shift();const ix=n=>H.indexOf(n);const FC={},FS={};
     for(const x of R){if(x.length<H.length)continue;const d=x[ix('DESCRIPTION')];if(!FOCUS.test(d)||/\b(DEMO|DEM|DM)\b/i.test(d))continue;const b=billParse(x[ix('BILL_DATE')]);if(!b||b.d<ms)continue;const sg=x[ix('ORDER_STATUS')]==='CreditNote'?-1:1;const shop=x[ix('SHOP_CODE')];const fk=fkey(d)+'|'+shop,f=FC[fk]||(FC[fk]=new Array(nd).fill(0));const q=sg*(+x[ix('QTY')]);f[b.d.getDate()-1]+=q;const qk=fk+'|'+((x[ix('SALE_CODE')]||'').trim().replace(/[~,;|]/g,'')||'-');FS[qk]=(FS[qk]||0)+q}
     const lines=[...Object.entries(FC).map(([k,a])=>'F|'+k+'|'+a.map(v=>v||'').join('.').replace(/\.+$/,'')),...Object.entries(FS).map(([k,q])=>'Q|'+k+'|'+q)];const strs=[];let cur='';for(const l of lines){if(cur&&cur.length+l.length+1>800){strs.push(cur);cur=''}cur+=(cur?';':'')+l}if(cur)strs.push(cur);return strs}
-  return {run,chunk,hist,staffHist,focusDaily};
+  // iPhone history (model × shop × day, staff × shop × day) from date f to date t (YYYY-MM-DD), day index from f
+  async function iphHist(f,t){const F=new Date(f+'T00:00:00'),T=new Date(t+'T00:00:00'),nd=Math.round((T-F)/864e5)+1;const IPX={},JSX={},NMX={};let n=0;
+    const u=new URL(templateUrl());u.searchParams.set('report','daily_sales');u.searchParams.set('company','1003');u.searchParams.set('date_from',ddmmyyyy(F));u.searchParams.set('date_to',ddmmyyyy(T));u.searchParams.set('csv','1');
+    const R=parse(new TextDecoder('windows-874').decode(await (await fetch(u.toString(),{credentials:'include'})).arrayBuffer()));const H=R.shift();const ix=n=>H.indexOf(n);
+    for(const x of R){if(x.length<H.length)continue;const d=x[ix('DESCRIPTION')];const mt=ipm(d);if(!mt||/\b(DEMO|DEM|DM)\b/i.test(d))continue;const b=billParse(x[ix('BILL_DATE')]);if(!b||b.d<F||b.d>new Date(T.getTime()+864e5-1))continue;
+      const di=Math.floor((b.d-F)/864e5);const sg=x[ix('ORDER_STATUS')]==='CreditNote'?-1:1;const q=sg*(+x[ix('QTY')]);const shop=x[ix('SHOP_CODE')];n++;
+      const ik=shop+'|'+mt,ia=IPX[ik]||(IPX[ik]=new Array(nd).fill(0));ia[di]+=q;const sc=(x[ix('SALE_CODE')]||'').trim().replace(/[~,;|]/g,'')||'-';if(!NMX[sc])NMX[sc]=(x[ix('SALE_NAME')]||'').trim();const jk=sc+'|'+shop,ja=JSX[jk]||(JSX[jk]=new Array(nd).fill(0));ja[di]+=q}
+    const enc=a=>a.map(v=>v||'').join('.').replace(/\.+$/,'');const lines=[...Object.entries(IPX).map(([k,a])=>'I|'+k+'|'+enc(a)),...Object.entries(JSX).map(([k,a])=>'J|'+k+'|'+enc(a)),...Object.entries(NMX).map(([c,nm])=>'N|'+c+'|'+nm.replace(/[;|"]/g,' '))];
+    const strs=[];let cur='';for(const l of lines){if(cur&&cur.length+l.length+1>800){strs.push(cur);cur=''}cur+=(cur?';':'')+l}if(cur)strs.push(cur);window.__iph=strs;return {f,t,nd,rows:n,strs:strs.length,len:strs.join('').length}}
+  function iphChunk(i,sz){const s=window.__iph||[];const per=sz||55;const a=s.slice(i*per,(i+1)*per);const len=a.join('').length+a.length*8;const pad=[];let L=len;while(L<49600){const t=('padding line '+pad.length+' ').repeat(45);pad.push(t);L+=t.length+8}return ['#H'+i,...a,'#END',...pad]}
+  return {run,chunk,hist,staffHist,focusDaily,iphHist,iphChunk};
 })();
 'collector ready';
