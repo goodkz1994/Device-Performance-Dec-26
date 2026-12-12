@@ -611,7 +611,7 @@ function ipData(){if(window.__ipc&&window.__ipc.src===D.ipst)return window.__ipc
   const EMP={};if(D.pop20&&D.pop20.emp)for(const e of D.pop20.emp)EMP[e[0]]=e[5]||'';
   return window.__ipc={src:D.ipst,st,da,cw:Math.floor(da/7),I,J,nm:P.nm||{},EMP}}
 function vIpst(){const C=ipData();if(!C)return '<div class="card empty">ยังไม่มีข้อมูล iPhone รายวัน</div>';
-  const F=S.ip||(S.ip={}),cw=C.cw,w=F.w!=null&&F.w<=cw?F.w:cw,basis=F.b||'lfl',kCur=C.da%7+1,K=basis==='full'?7:(w===cw?kCur:7);
+  const F=S.ip||(S.ip={}),cw=C.cw,w=F.w!=null&&F.w<=cw?F.w:(cw>0&&C.da%7===0&&(D.lastbill||'')<'09:00'?cw-1:cw),basis=F.b||'lfl',kCur=C.da%7+1,K=basis==='full'?7:(w===cw?kCur:7);
   const rg=sh=>(D.pop20&&D.pop20.region[sh.code])||sh.zone;
   const ok=sh=>(!F.type||sh.type===F.type)&&(!F.reg||rg(sh)===F.reg)&&(!F.area||sh.area===F.area)&&(!F.shop||sh.code===F.shop);
   const wsum=(a,wi,k)=>{let t=0;for(let i=wi*7;i<wi*7+k;i++)t+=a[i]||0;return t};
