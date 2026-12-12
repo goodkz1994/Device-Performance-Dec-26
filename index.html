@@ -200,7 +200,7 @@ function init(d){
   if(!d.mock&&d.src){if(d.generated){const b=document.createElement('span');b.className='badge';b.style.cssText='background:#DCFCE7;color:#047857;border-color:#A7F3D0';b.textContent='อัปเดตล่าสุด '+d.generated.slice(8,10)+'/'+d.generated.slice(5,7)+' '+d.generated.slice(11)+' น.';$('#asof').after(b)}
     const m=$('#mockbar');m.hidden=false;m.style.cssText='background:var(--card);border-color:var(--line);color:var(--mut)';m.innerHTML='<b style="color:var(--ink)">แหล่งข้อมูล</b> · Target: '+esc(d.src.target)+' · Actual: '+esc(d.src.sale)+' · Stock: '+esc(d.src.stock)+' · รุ่นที่ขายแต่ไม่มีเป้าจะรวมอยู่ในแถว "(รุ่นอื่นนอกเป้า)" ของแต่ละแบรนด์ · Phasing 8779: '+esc(d.src.phase||'')}
   if(d.mock){const b=document.createElement('span');b.className='badge mk';b.textContent='Actual จำลอง';$('#asof').after(b);
-    const m=$('#mockbar');m.hidden=false;m.innerHTML='<b>Target = ข้อมูลจริง</b> จากไฟล์ 202612_Target_by_Brand_Dec26_V.1 (239 สาขา · 157 Sub Model) · <b>Actual / Stock / ยอด พ.ย. / สัปดาห์ก่อน = ตัวเลขจำลอง</b> รอไฟล์ Daily Sale Device · Phasing 8779: '+esc(d.src.phase||'')}
+    const m=$('#mockbar');m.hidden=false;m.innerHTML='<b>Target = ข้อมูลจริง</b> จากไฟล์ 202612_Target_by_Brand_Dec26_V.2 (239 สาขา · 157 Sub Model) · <b>Actual / Stock / ยอด พ.ย. / สัปดาห์ก่อน = ตัวเลขจำลอง</b> รอไฟล์ Daily Sale Device · Phasing 8779: '+esc(d.src.phase||'')}
   buildChrome();render();
 }
 const PHA=b=>(D.phaseB&&D.phaseB[b])||D.phase;
