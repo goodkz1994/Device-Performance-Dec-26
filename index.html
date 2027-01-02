@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Device Performance Dec 26</title>
+<title>Device Performance Jan 27</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -148,7 +148,7 @@ textarea{width:100%;min-height:300px;border:1px solid var(--line);border-radius:
   <div class="hrow">
     <h1><span id="title">ALL DEVICE · Overview Area</span><span class="badge" id="asof">กำลังโหลด…</span></h1>
     <div class="ctrl">
-      <label id="mlab">MONTH<select id="month"><option value="2026-12">Dec 2026 (MTD)</option><option value="2026-11">Nov 2026</option></select></label>
+      <label id="mlab">MONTH<select id="month"><option value="2027-01">Jan 2027 (MTD)</option><option value="2026-12">Dec 2026</option></select></label>
       <button class="btn" id="line">สรุปสำหรับ LINE</button>
     </div>
   </div>
@@ -174,7 +174,7 @@ const TABS=[['overview','Overview Area'],['daily','ALL BRAND · Daily · WoW · 
 const GRP={ALL:'ALL DEVICE','APPLE IPHONE':'iPhone','APPLE IPAD':'iPad'};let PILLS=[];
 const gOk=md=>S.grp==='ALL'||(S.grp.startsWith('b:')?md.brand===S.grp.slice(2):md.cat===S.grp);
 const gName=()=>S.grp.startsWith('b:')?S.grp.slice(2):(GRP[S.grp]||S.grp);
-const S={dm:'2026-12',hm:'area',wl:'brand',ml:'area',tab:'overview',grp:'ALL',m:'q',f:{zone:'',area:'',type:'',size:'',loc:'',brand:'',model:'',shop:'',status:''},sort:{k:'q.act',d:-1},lv:'area',ns:'area',rs:-1,mq:'',sk:'oos'};
+const S={dm:'2027-01',hm:'area',wl:'brand',ml:'area',tab:'overview',grp:'ALL',m:'q',f:{zone:'',area:'',type:'',size:'',loc:'',brand:'',model:'',shop:'',status:''},sort:{k:'q.act',d:-1},lv:'area',ns:'area',rs:-1,mq:'',sk:'oos'};
 try{const t=localStorage.getItem('dev-theme');if(t)document.documentElement.dataset.theme=t;const tb=localStorage.getItem('dev-tab');if(tb&&TABS.some(x=>x[0]==tb))S.tab=tb}catch(e){}
 let D,SH=[],MD=[],ROWS=[],PH=0,TBL=[];
 const fmt=n=>isFinite(n)?Math.round(n).toLocaleString('en-US'):'–';
@@ -200,7 +200,7 @@ function init(d){
   if(!d.mock&&d.src){if(d.generated){const b=document.createElement('span');b.className='badge';b.style.cssText='background:#DCFCE7;color:#047857;border-color:#A7F3D0';b.textContent='อัปเดตล่าสุด '+d.generated.slice(8,10)+'/'+d.generated.slice(5,7)+' '+d.generated.slice(11)+' น.';$('#asof').after(b)}
     const m=$('#mockbar');m.hidden=false;m.style.cssText='background:var(--card);border-color:var(--line);color:var(--mut)';m.innerHTML='<b style="color:var(--ink)">แหล่งข้อมูล</b> · Target: '+esc(d.src.target)+' · Actual: '+esc(d.src.sale)+' · Stock: '+esc(d.src.stock)+' · รุ่นที่ขายแต่ไม่มีเป้าจะรวมอยู่ในแถว "(รุ่นอื่นนอกเป้า)" ของแต่ละแบรนด์ · Phasing 8779: '+esc(d.src.phase||'')}
   if(d.mock){const b=document.createElement('span');b.className='badge mk';b.textContent='Actual จำลอง';$('#asof').after(b);
-    const m=$('#mockbar');m.hidden=false;m.innerHTML='<b>Target = ข้อมูลจริง</b> จากไฟล์ 202612_Target_by_Brand_Dec26_V.2 (239 สาขา · 157 Sub Model) · <b>Actual / Stock / ยอด พ.ย. / สัปดาห์ก่อน = ตัวเลขจำลอง</b> รอไฟล์ Daily Sale Device · Phasing 8779: '+esc(d.src.phase||'')}
+    const m=$('#mockbar');m.hidden=false;m.innerHTML='<b>Target = ข้อมูลจริง</b> จากไฟล์ '+esc((D.src&&D.src.target||'').replace(/ \(TARGET_FOR_OPERATION\)/,''))+' ('+D.shops.length+' สาขา) · <b>Actual / Stock / ยอด พ.ย. / สัปดาห์ก่อน = ตัวเลขจำลอง</b> รอไฟล์ Daily Sale Device · Phasing 8779: '+esc(d.src.phase||'')}
   buildChrome();render();
 }
 const PHA=b=>(D.phaseB&&D.phaseB[b])||D.phase;
@@ -306,7 +306,7 @@ function appCopy(){const L=window.__app||[];const p1=x=>isFinite(x)?(x*100).toFi
   navigator.clipboard.writeText(T.join('\n')).then(()=>toast('คัดลอกแล้ว — วางใน Excel ได้เลย'),()=>toast('คัดลอกไม่สำเร็จ'))}
 /* ---------- Staff Apple (Champion / Star / ITF) ---------- */
 function vStaff(){let ST=D.staff;if(!ST||!ST.rows)return '<div class="card empty">ยังไม่มีข้อมูลยอดขายรายบุคคล — รอรอบอัปเดตถัดไป</div>';
-  const NOV=S.stm==='nov'&&!!ST.lm,MN=NOV?'Nov':'Dec',DM=NOV?ST.lm.nd:D.days,HASLM=!!ST.lm;
+  const NOV=S.stm==='nov'&&!!ST.lm,MN=NOV?'Nov':D.month.slice(0,3),DM=NOV?ST.lm.nd:D.days,HASLM=!!ST.lm;
   if(NOV){const lm=ST.lm,b0={};SH.forEach((x,i)=>b0[x.code]=i);const scOf={};for(const a of ST.apple)if(scOf[a[0]]===undefined&&b0[a[3]]!==undefined)scOf[a[0]]=b0[a[3]];for(const r of ST.rows)if(scOf[r[0]]===undefined)scOf[r[0]]=r[2];
     const rows=Object.entries(lm.g).map(([code,g])=>{const sm=k=>g[k]?[g[k][0].reduce((p,q)=>p+q,0),g[k][1].reduce((p,q)=>p+q,0)*100]:[0,0];const i=sm('i'),p=sm('p'),o=sm('o'),w=[0,0,0,0];if(g.i)g.i[0].forEach((v,d)=>{w[d<8?0:d<15?1:d<22?2:3]+=v});return [code,'',scOf[code],i[0],i[1],p[0],p[1],o[0],o[1],...w,0]}).filter(r=>r[2]!==undefined);
     ST={...ST,rows,lm:null}}
@@ -330,7 +330,7 @@ function vStaff(){let ST=D.staff;if(!ST||!ST.rows)return '<div class="card empty
   const lmAgg=A=>{const c=A.reduce((t,x)=>(t.a+=val(x),t.s+=x.lmS,t.f+=x.lmF,t),{a:0,s:0,f:0});c.gr=c.s?c.a/c.s-1:NaN;c.vsF=c.f?rrv(c.a)/c.f-1:NaN;return c},LMT=lmAgg(L);
   const CA={};for(const x of L){if(!x.s)continue;(CA[x.s.area]=CA[x.s.area]||[]).push(x)}
   const CAr=Object.entries(CA).map(([k,A])=>({k,n:A.length,...lmAgg(A)})).sort((p,q)=>(q.gr||-9)-(p.gr||-9));
-  const cmpArea=!LM?'':`<section class="card"><div class="th"><div><h2>Dec 26 vs ${LMN} 26 · ราย Area</h2><div class="note">${PN} ของ Staff ${role==='all'?'ทุก Role':esc(role)} · Growth = Dec 1–${day} เทียบ ${LMN} 1–${lmd} (ช่วงวันเดียวกัน) · RR vs ${LMN} = Dec RR (คาดการณ์ทั้งเดือน) เทียบยอด ${LMN} ทั้งเดือน · ใช้รายชื่อ Staff ชุดปัจจุบัน (คนใหม่ที่ยังไม่ได้ขายใน ${LMN} จะเป็น 0)</div></div></div>
+  const cmpArea=!LM?'':`<section class="card"><div class="th"><div><h2>${D.month.slice(0,3)} ${D.month.slice(-2)} vs ${LMN} · ราย Area</h2><div class="note">${PN} ของ Staff ${role==='all'?'ทุก Role':esc(role)} · Growth = Dec 1–${day} เทียบ ${LMN} 1–${lmd} (ช่วงวันเดียวกัน) · RR vs ${LMN} = Dec RR (คาดการณ์ทั้งเดือน) เทียบยอด ${LMN} ทั้งเดือน · ใช้รายชื่อ Staff ชุดปัจจุบัน (คนใหม่ที่ยังไม่ได้ขายใน ${LMN} จะเป็น 0)</div></div></div>
   <div class="tw"><table><thead><tr><th style="text-align:left">Area</th><th>Staff</th><th>Dec 1–${day}</th><th>${LMN} 1–${lmd}</th><th>Growth</th><th>${LMN} ทั้งเดือน</th><th>Dec RR</th><th>RR vs ${LMN}</th></tr></thead><tbody>
   ${CAr.map(r=>`<tr><td class="tl">${esc(r.k)}</td><td class="num">${r.n}</td><td class="num"><b>${fv(r.a)}</b></td><td class="num">${fv(r.s)}</td><td class="num">${gch(r.gr)}</td><td class="num">${fv(r.f)}</td><td class="num">${fv(rrv(r.a))}</td><td class="num">${gch(r.vsF)}</td></tr>`).join('')}
   <tr style="font-weight:800;background:var(--soft)"><td class="tl">รวม</td><td class="num">${L.length}</td><td class="num">${fv(LMT.a)}</td><td class="num">${fv(LMT.s)}</td><td class="num">${gch(LMT.gr)}</td><td class="num">${fv(LMT.f)}</td><td class="num">${fv(rrv(LMT.a))}</td><td class="num">${gch(LMT.vsF)}</td></tr></tbody></table></div></section>`;
@@ -419,7 +419,7 @@ function vStaff(){let ST=D.staff;if(!ST||!ST.rows)return '<div class="card empty
   <div class="tw" style="max-height:560px"><table><thead><tr><th class="stk" style="text-align:left">สาขา</th><th style="text-align:left">Area</th><th>${PN} สาขา</th><th>Staff (คน)</th><th>ยอด Staff</th><th>% Staff</th><th>เฉลี่ย/Staff</th><th>คนอื่น (คน)</th><th>เฉลี่ย/คนอื่น</th><th>Staff ÷ คนอื่น</th></tr></thead>
   <tbody>${shopRowsF.map(r=>`<tr><td class="stk tl">${esc(sn(SH[r.si].name))}</td><td class="tl" style="font-size:12px;color:var(--mut)">${esc(ar(SH[r.si].area))}</td><td class="num">${fv(r.tot)}</td><td class="num">${r.n}</td><td class="num"><b>${fv(r.a)}</b></td><td class="num">${pct(r.share,0)}</td><td class="num">${fa(r.apl)}</td><td class="num">${r.on}</td><td class="num">${isFinite(r.aph)?fa(r.aph):'–'}</td><td class="num">${isFinite(r.aph)&&r.aph?ix(r.apl/r.aph):'–'}</td></tr>`).join('')}</tbody></table></div></section>`;
   return `<section class="card"><div class="th"><div><h2>Staff Apple · ยอดขายรายบุคคล ${MN} 26</h2><div class="note">รายชื่อ Champion Apple / ITF Apple / Apple Star ${LIST.length} คน (ไฟล์ Name List Dec 2026 · ปรับตามผลยืนยันจากสาขา) · ยอดจาก TSM Daily Sales ตามรหัสพนักงานขาย (SALE_CODE) 1–${day} ${MN}${NOV?' (ทั้งเดือน)':' บิลถึง '+esc(D.lastbill||'')} · ${u?'Net Amount (บาท)':'จำนวนเครื่อง'} · Productivity = ${PN} ต่อวัน และ Index เทียบค่าเฉลี่ยของกลุ่มที่เลือก (1.00× = เท่าค่าเฉลี่ย)</div></div>
-   <div style="display:flex;gap:8px;flex-wrap:wrap"><div class="seg">${ROLES.map(r=>`<button data-strole="${esc(r)}" class="${role===r?'on':''}">${r==='all'?'ทุก Role':esc(r)}</button>`).join('')}</div>${HASLM?`<select data-stm style="font-size:14px;font-weight:700"><option value="dec"${NOV?'':' selected'}>Dec 26</option><option value="nov"${NOV?' selected':''}>Nov 26</option></select>`:''}<button class="btn blue" id="stx">คัดลอกไป Excel</button></div></div></section>
+   <div style="display:flex;gap:8px;flex-wrap:wrap"><div class="seg">${ROLES.map(r=>`<button data-strole="${esc(r)}" class="${role===r?'on':''}">${r==='all'?'ทุก Role':esc(r)}</button>`).join('')}</div>${HASLM?`<select data-stm style="font-size:14px;font-weight:700"><option value="dec"${NOV?'':' selected'}>${D.month.slice(0,3)} ${D.month.slice(-2)}</option><option value="nov"${NOV?' selected':''}>${esc(ST.lm&&ST.lm.label||'เดือนก่อน')}</option></select>`:''}<button class="btn blue" id="stx">คัดลอกไป Excel</button></div></div></section>
   <section class="kpis">
    <div class="card kpi" style="--c:#475569"><div class="kl">STAFF ในรายชื่อ</div><div class="kv num">${fmt(L.length)}</div><div class="ks">มียอด ${PN} ${L.length-T.zero} คน · ยังไม่มียอด ${T.zero} คน</div></div>
    <div class="card kpi" style="--c:#3B82F6"><div class="kl">${PN.toUpperCase()} ${u?'NET':'ขาย'} (STAFF)</div><div class="kv num">${fv(T.iq)}</div><div class="ks">${NOV?'ยอด '+MN+' ทั้งเดือน (1–'+DM+')':pct(allIP?T.iq/allIP:NaN)+' ของ '+PN+' ทั้งหมด'}${IP||NOV?'':' · วันนี้ '+fmt(T.td)+' เครื่อง'}${LM?`<br>vs ${LMN} 1–${lmd}: ${fv(LMT.s)} ${gch(LMT.gr)} · ${LMN} ทั้งเดือน ${fv(LMT.f)}`:''}</div></div>
@@ -433,7 +433,7 @@ function vStaff(){let ST=D.staff;if(!ST||!ST.rows)return '<div class="card empty
   <section class="card" id="stTbl"><div class="th"><div><h2>ยอดขายรายบุคคล · ${LT.length} คน</h2><div class="note">คลิกหัวคอลัมน์เพื่อเรียง · % ในสาขา = ยอด ${PN} ของคนนี้ ÷ ยอด ${PN} ทั้งสาขา${IP?'':' · W1–W4 = iPhone ราย Week (8779)'}</div>${fbar}</div></div>
   <div class="tw" style="max-height:720px"><table><thead><tr><th class="stk">#</th>${th('name','พนักงาน',1)}${th('role','Role',1)}${th('shop','สาขา',1)}${th('iq',u?PN+' Net':PN)}${th('pd',PN+'/วัน')}${LM?th('lms',LMN+' 1–'+lmd)+th('gr','Growth')+th('lmf',LMN+' เต็มเดือน'):''}${th('idx','Index')}${th('share','% ในสาขา')}${th('pq',ON)}${th('oq','Device อื่น')}${th('dev','Device รวม')}${IP?'':th('w1','W1')+th('w2','W2')+th('w3','W3')+th('w4','W4')+th('td','วันนี้')}</tr></thead>
   <tbody>${LT.map(x=>`<tr class="${val(x)<=0?'bot':''}"><td class="stk num">${x.rank}</td><td class="tl"><b>${esc(x.th)}</b><br><small style="color:var(--mut)">${esc(x.code)}${x.tsm&&!/\uFFFD/.test(x.tsm)?' · '+esc(x.tsm):''}${!x.found?' · <span class="r">ไม่พบใน TSM</span>':''}</small></td><td class="tl" style="font-size:12px">${esc(x.role)}</td><td class="tl" style="font-size:12px">${x.s?esc(sn(x.s.name)):''}<br><small style="color:var(--mut)">${x.s?esc(ar(x.s.area)):''}${x.other?' · ขายที่ '+esc(x.other)+' ด้วย':''}</small></td><td class="num"><b>${fv(val(x))}</b></td><td class="num">${u?km(x.pd):x.pd.toFixed(2)}</td>${LM?`<td class="num">${fv(x.lmS)}</td><td class="num">${x.gr===Infinity?'<b class="g">ใหม่</b>':gch(x.gr)}</td><td class="num">${fv(x.lmF)}</td>`:''}<td class="num">${ix(x.idx)}</td><td class="num">${pct(x.share,0)}</td><td class="num">${fmt(oth(x))}</td><td class="num">${fmt(x.oq)}</td><td class="num">${fmt(x.dev)}</td>${IP?'':x.w.map((v,i)=>`<td class="num" style="color:${i>(NOV?3:weekOf(D.day))?'var(--mut)':''}">${i>(NOV?3:weekOf(D.day))?'–':fmt(v)}</td>`).join('')+`<td class="num">${fmt(x.td)}</td>`}</tr>`).join('')}</tbody></table></div></section>
-  ${NOV?'<section class="card"><div class="note">ตารางเทียบ Staff กับพนักงานอื่นในสาขา, % ในสาขา และยอดทั้งสาขา แสดงเฉพาะเดือน Dec 26 (ข้อมูล Nov ดึงมาเฉพาะยอดของ Staff ในรายชื่อ)</div></section>':shopCmp}
+  ${NOV?'<section class="card"><div class="note">ตารางเทียบ Staff กับพนักงานอื่นในสาขา, % ในสาขา และยอดทั้งสาขา แสดงเฉพาะเดือนปัจจุบัน</div></section>':shopCmp}
   ${nosale}
   ${exec}`}
 function stCopy(){const L=window.__stf||[],{IP,PN,ON}=window.__stfP||{IP:false,PN:'iPhone',ON:'iPad'};const q=x=>IP?x.pq:x.iq,nt=x=>IP?x.pn:x.in;const T=[['Rank','EMP_ID','Name','Role','Shop Code','Shop','Area',PN+' Qty',PN+' Net',PN+'/Day','Index','% of Shop '+PN,'Nov same period','Growth','Nov full month',ON,'Other Device','Total Device',...(IP?[]:['W1','W2','W3','W4','Today'])].join('\t'),
@@ -808,7 +808,7 @@ function kpis(rs,dimf=r=>r.s.area,dl='AREA'){
   <div class="card kpi" style="--c:#B45309"><div class="kl">%ACHIEVEMENT</div><div class="kv num ${st(T.rr)}">${pct(T.ach)}</div><div class="ks">เป้าสะสมถึงวันนี้ ${pct(T.ttd/T.tgt)} ของเดือน (Phasing 8779 รายแบรนด์)</div></div>
   <div class="card kpi" style="--c:#EF4444"><div class="kl">%RUNRATE</div><div class="kv num ${st(T.rr)}">${pct(T.rr)}</div><div class="ks">Runrate <span class="num">${u}${fmt(T.rrv)}</span><br>เป้าสะสม <span class="num">${u}${fmt(T.ttd)}</span></div></div>
   <div class="card kpi" style="--c:#475569"><div class="kl">STOCK DEVICE${MK()}</div><div class="kv num">${fmt(T.sq)} <span style="font-size:.55em;color:var(--mut)">เครื่อง</span></div><div class="ks num">฿${km(T.sa)} · Cover ${isFinite(T.cov)?(T.cov/7).toFixed(1)+' wk':'–'}</div></div>
-  <div class="card kpi" style="--c:#991B1B"><div class="kl">%MOM / %WOW</div><div class="kv sm num">${arw(T.mom)} / ${arw(T.wow)}</div><div class="ks">Runrate เทียบ พ.ย. ทั้งเดือน / วันนี้เทียบวันเดียวกันสัปดาห์ก่อน${MK()}</div></div>
+  <div class="card kpi" style="--c:#991B1B"><div class="kl">%MOM / %WOW</div><div class="kv sm num">${arw(T.mom)} / ${arw(T.wow)}</div><div class="ks">Runrate เทียบ ${PMTH()} ทั้งเดือน / วันนี้เทียบวันเดียวกันสัปดาห์ก่อน${MK()}</div></div>
   <div class="card kpi" style="--c:#10B981"><div class="kl">${dl} ที่ดีสุด / ต้องเร่ง (%RR)</div><div class="duo"><div><b>BEST</b>${top.map(([k,v])=>`<div><span>${lab(k)}</span><span class="g num">${pct(v,0)}</span></div>`).join('')}</div><div><b>NEED PUSH</b>${bot.map(([k,v])=>`<div><span>${lab(k)}</span><span class="r num">${pct(v,0)}</span></div>`).join('')}</div></div></div>
   </section>`}
 function bars(items,{max,target,color,txt}){return `<div class="bars">${items.map(([k,v])=>{const w=Math.min(100,Math.abs(v)/max*100);return `<div class="br"><span class="lb" title="${esc(k)}">${esc(k)}</span><div class="trk"><div class="bar" style="width:${w}%;background:${color(v)}"></div>${target?`<div class="tline" style="left:${target/max*100}%"></div>`:''}</div><span class="v num" style="color:${txt(v)}">${pct(v)}</span></div>`}).join('')}</div>`}
@@ -817,7 +817,7 @@ const chgBars=L=>{const w=L.filter(x=>isFinite(x[1])).sort((a,b)=>b[1]-a[1]),m=M
 function dimCharts(rs,kf,title,nf=k=>k){const L=Object.entries(group(rs,kf)).map(([k,o])=>[nf(k),met(o)]);
   return `<section class="charts">
   <div class="card"><p class="ct">%Runrate by ${title}</p><p class="cs">เส้นประ = 100% เป้าสะสม · สี: เขียว ≥100% · เหลือง 80–99% · แดง &lt;80%</p>${rrBars(L.map(([k,m])=>[k,m.rr]))}</div>
-  <div class="card"><p class="ct">%MoM by ${title}</p><p class="cs">Runrate เทียบยอดขาย พ.ย. ทั้งเดือน${MK()}</p>${chgBars(L.map(([k,m])=>[k,m.mom]))}</div>
+  <div class="card"><p class="ct">%MoM by ${title}</p><p class="cs">Runrate เทียบยอดขาย ${PMTH()} ทั้งเดือน${MK()}</p>${chgBars(L.map(([k,m])=>[k,m.mom]))}</div>
   <div class="card"><p class="ct">%WoW by ${title}</p><p class="cs">วันนี้เทียบวันเดียวกันสัปดาห์ก่อน${MK()}</p>${chgBars(L.map(([k,m])=>[k,m.wow]))}</div></section>`}
 
 /* generic Qty + Net performance table */
@@ -839,7 +839,7 @@ function perfTable(rs,kf,nf,{title,hd,attr,extra}){
     if(c==='rank')return isT?`<td class="num">${n[m]}</td>`:`<td class="num">${v?`<span class="rk${v<=3?' top':v>n[m]-3?' bot':''}">${v}</span><small>/${n[m]}</small>`:'–'}</td>`;
     if(c==='stk')return `<td class="num">${m==='a'?km(v):fmt(v)}</td>`};
   const ex=extra||[];
-  return `<section class="card"><div class="th"><div><h2>${title}</h2><div class="note"><span class="ybadge">${esc(S.f.shop?sn(SH.find(s=>s.code===S.f.shop).name):S.f.area||S.f.zone||'ทั้งประเทศ')}</span>${TBL.length} รายการ · %RR = Actual ÷ เป้าสะสม (${pct(T.q.ttd/T.q.tgt)} ของเดือน ตาม Phasing 8779 · Day ${D.day}/${D.days}) · RANK ตาม %RR · %MOM = Runrate เทียบ พ.ย. · คลิกหัวคอลัมน์เพื่อเรียง${attr?' · คลิกชื่อเพื่อเจาะลึก':''}</div></div>
+  return `<section class="card"><div class="th"><div><h2>${title}</h2><div class="note"><span class="ybadge">${esc(S.f.shop?sn(SH.find(s=>s.code===S.f.shop).name):S.f.area||S.f.zone||'ทั้งประเทศ')}</span>${TBL.length} รายการ · %RR = Actual ÷ เป้าสะสม (${pct(T.q.ttd/T.q.tgt)} ของเดือน ตาม Phasing 8779 · Day ${D.day}/${D.days}) · RANK ตาม %RR · %MOM = Runrate เทียบ ${PMTH()} · คลิกหัวคอลัมน์เพื่อเรียง${attr?' · คลิกชื่อเพื่อเจาะลึก':''}</div></div>
   <button class="btn blue" id="xls"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg>คัดลอกไป Excel</button></div>
   <div class="tw"><table class="two"><thead><tr><th class="stk" rowspan="2" data-s="q.name" style="vertical-align:bottom">${hd}${ar_('q.name')}</th>${ex.map(e=>`<th rowspan="2" style="vertical-align:bottom;text-align:left">${e[0]}</th>`).join('')}<th colspan="7" class="q sl">QUANTITY (เครื่อง)</th><th colspan="7" class="a sl">NET AMOUNT (฿)</th></tr>
   <tr>${['q','a'].map(m=>cols.map(([c,l],i)=>`<th class="${m}${i===0?' sl':''}" data-s="${m}.${c}">${l}${ar_(m+'.'+c)}</th>`).join('')).join('')}</tr></thead>
@@ -1020,7 +1020,7 @@ function execIns(){const AREA=S.insA||S.f.area||'BMA IV - South East',F=S.f,u=S.
      bBad[0]?`<li><b>โฟกัส ${esc(bBad[0][0])}${bBad[1]?' และ '+esc(bBad[1][0]):''}</b>: ตั้งเป้ารายวันรายสาขา, ให้พนักงานขาย/APP เชียร์รุ่นหลัก, ใช้โปรผ่อน 0% / แลกซื้อ / Trade-in เพื่อปิดการขาย</li>`:'',
      oos.length?`<li><b>เติม/ย้ายของภายใน Area ภายใน 48 ชม.</b> สำหรับ ${oos.length} จุดที่ของหมด เริ่มจากรุ่นเป้าสูงก่อน (ดูรายการในส่วน "ต้องซ่อม")</li>`:'',
      bOver.length?`<li><b>เคลียร์ของค้าง ${bOver.map(([k])=>esc(k)).join(', ')}</b>: ทำ Bundle/ลดราคา หรือโอนไปสาขาที่ Cover ต่ำ เพื่อเปลี่ยน Stock เป็นยอดขาย</li>`:'',
-     needDay>avgDay?`<li><b>เร่งยอดอีก ${p(needDay/avgDay-1)} ต่อวัน</b>: เพิ่มกิจกรรมหน้าร้านช่วงเสาร์–อาทิตย์${(()=>{const h=[10,31].filter(x=>x>D.day);return h.length?' และวันหยุด ('+h.join(', ')+' ธ.ค.)':''})()}, จัด Daily huddle ติดตามยอดทุกวันก่อนเปิดร้าน</li>`:'<li><b>รักษาโมเมนตัม</b>: ยอดเฉลี่ยรายวันพอปิดเป้าแล้ว เน้นรักษาของให้พอขายในรุ่นหลัก</li>',
+     needDay>avgDay?`<li><b>เร่งยอดอีก ${p(needDay/avgDay-1)} ต่อวัน</b>: เพิ่มกิจกรรมหน้าร้านช่วงเสาร์–อาทิตย์${(()=>{const h=[...HOL].filter(x=>x.slice(0,7)===D.asof.slice(0,7)&&+x.slice(8)>D.day).map(x=>+x.slice(8));return h.length?' และวันหยุด ('+h.join(', ')+' '+MTH()+')':''})()}, จัด Daily huddle ติดตามยอดทุกวันก่อนเปิดร้าน</li>`:'<li><b>รักษาโมเมนตัม</b>: ยอดเฉลี่ยรายวันพอปิดเป้าแล้ว เน้นรักษาของให้พอขายในรุ่นหลัก</li>',
      sBad.length?`<li><b>Coaching สาขาที่ขาดมากสุด</b> ${sBad.slice(0,3).map(([k])=>SH_(k)).join(', ')} — Area Manager ลงพื้นที่ ทบทวน Funnel (คนเข้าร้าน → ทดลอง → ปิดการขาย)</li>`:''].filter(Boolean).join('')}</ul></div></section>`;
   // plain text for copy
   const strip=h=>h.replace(/<[^>]+>/g,'').replace(/&amp;/g,'&').replace(/&gt;/g,'>').replace(/&lt;/g,'<').replace(/\s+/g,' ').trim();
@@ -1064,7 +1064,7 @@ function w8cap(){const go=()=>{const el=$('#w8779'),tw=el.querySelector('.tw'),m
     if(navigator.clipboard&&window.ClipboardItem)navigator.clipboard.write([new ClipboardItem({'image/png':b})]).then(()=>toast('คัดลอกรูปแล้ว — วางใน LINE ได้เลย'),dl);else dl()})}).catch(()=>{tw.style.maxHeight=mh;toast('ถ่ายรูปไม่สำเร็จ')})};
   if(window.html2canvas)go();else{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';sc.onload=go;sc.onerror=()=>toast('โหลดตัวถ่ายรูปไม่สำเร็จ');document.head.appendChild(sc)}}
 function weekTable(rs){const m=S.m,T=tot(rs),t=T['t'+m],cur=weekOf(D.day),v=m==='a'?km:fmt;
-  return `<section class="card"><div class="th"><div><h2>Target · Week Phasing</h2><div class="note">กระจายเป้าเดือนตาม %Phasing รายสัปดาห์ (Phasing 8779 Device รายแบรนด์ จากไฟล์ Summary 877X · %Phasing ในตาราง = สัดส่วนถ่วงตามเป้าของแบรนด์ที่กรองอยู่) · W1 = 1–8 · W2 = 9–15 · W3 = 16–22 · W4 = 23–31 ธ.ค.</div></div></div>
+  return `<section class="card"><div class="th"><div><h2>Target · Week Phasing</h2><div class="note">กระจายเป้าเดือนตาม %Phasing รายสัปดาห์ (Phasing 8779 Device รายแบรนด์ จากไฟล์ Summary 877X · %Phasing ในตาราง = สัดส่วนถ่วงตามเป้าของแบรนด์ที่กรองอยู่) · W1 = 1–8 · W2 = 9–15 · W3 = 16–22 · W4 = 23–31 ${MTH()}</div></div></div>
   <div class="tw"><table><thead><tr><th class="stk">WEEK</th><th>วันที่</th><th>วัน</th><th>%Phasing</th><th>TARGET</th><th>เป้า/วัน</th><th>เป้าสะสมถึงวันนี้</th><th>ACTUAL</th><th>%ACH (Week)</th><th>%RR (Week)</th><th style="text-align:left">สถานะ</th></tr></thead><tbody>
   ${D.weeks.map(([a,b],i)=>{const GB=group(rs,r=>r.md.brand);let wt=0;for(const [bb,o] of Object.entries(GB))wt+=o['t'+m]*PHA(bb)[i];const ph=t?wt/t:0,dn=i<cur?1:i===cur?(D.day-a+1)/(b-a+1):0,act=i===cur?T['a'+m]:0,rr=dn?act/(wt*dn):NaN;
    return `<tr${i===cur?' style="font-weight:700"':''}><td class="stk">Week ${i+1}</td><td class="num">${a}–${b} Dec</td><td class="num">${b-a+1}</td><td class="num">${pct(ph,0)}</td><td class="num">${v(wt)}</td><td class="num">${v(wt/(b-a+1))}</td><td class="num">${dn?v(wt*dn):'–'}</td><td class="num">${i<=cur?v(act):'–'}</td><td class="num">${i<=cur?pct(act/wt):'–'}</td><td class="num">${isFinite(rr)?`<span class="chip ${st(rr)}">${pct(rr)}</span>`:'–'}</td><td class="tl">${i<cur?'จบแล้ว':i===cur?`กำลังวิ่ง (Day ${D.day-a+1}/${b-a+1})`:'ยังไม่เริ่ม'}</td></tr>`}).join('')}</tbody>
@@ -1091,7 +1091,7 @@ function noSale(rs){const lv=S.ns;const by=group(rs,r=>r.si);
   if(lv==='shop'){const R=[...ns].sort((a,b)=>b.o.tq-a.o.tq);body=`<table><thead><tr><th class="stk">#</th><th style="text-align:left">Shop</th><th style="text-align:left">Area</th><th style="text-align:left">Type</th><th>Target (เครื่อง)</th><th>Stock (เครื่อง)</th><th style="text-align:left">สถานะ</th></tr></thead><tbody>${R.map((x,i)=>`<tr><td class="stk num">${i+1}</td><td class="tl">${esc(sn(x.s.name))}</td><td class="tl">${esc(ar(x.s.area))}</td><td class="tl">${esc(x.s.type)}</td><td class="num">${fmt(x.o.tq)}</td><td class="num ${x.o.sq?'':'r'}">${fmt(x.o.sq)}</td><td class="tl">${x.o.sq?'<span class="chip y">มีของ · ยังไม่ขาย</span>':'<span class="chip r">ไม่มีของ — ควรเติม</span>'}</td></tr>`).join('')||'<tr><td colspan="7" class="empty">ไม่มีสาขา No Sale 🎉</td></tr>'}</tbody></table>`}
   else{const kf=lv==='area'?x=>x.s.area:x=>x.s.type;const G=Object.values(tg.reduce((o,x)=>{const k=kf(x),g=o[k]||(o[k]={k,n:0,ns:0,nt:0,list:[]});g.n++;if(!x.mtd){g.ns++;g.list.push(sn(x.s.name))}if(!x.today)g.nt++;return o},{})).sort((a,b)=>b.ns/b.n-a.ns/a.n||b.ns-a.ns);
     body=`<table><thead><tr><th class="stk">${lv==='area'?'Area':'Type Shop'}</th><th>สาขาที่มีเป้า</th><th>No Sale เดือนนี้</th><th style="text-align:left">%No Sale</th><th>ไม่มียอดวันนี้</th><th style="text-align:left">สาขา No Sale</th></tr></thead><tbody>${G.map(g=>`<tr class="${g.ns/g.n>=.5?'bot':''}"><td class="stk"><b>${esc(g.k)}</b></td><td class="num">${g.n}</td><td class="num ${g.ns?'r':'g'}"><b>${g.ns}</b></td><td class="tl">${bar(g.ns/g.n)} <span class="num">${pct(g.ns/g.n,0)}</span></td><td class="num">${g.nt||'–'}</td><td class="tl" style="font-size:12px;color:var(--mut);max-width:420px;overflow:hidden;text-overflow:ellipsis" title="${esc(g.list.join(', '))}">${esc(g.list.slice(0,5).join(', '))}${g.list.length>5?' +'+(g.list.length-5):''}</td></tr>`).join('')}</tbody></table>`}
-  return `<section class="card"><div class="th"><div><h2>🚨 Alerts · สาขา No Sale <span class="note">— ยังไม่มียอด Device เลยในเดือนนี้ (1–${D.day} ธ.ค.) · นับเฉพาะสาขาที่มีเป้า${MK()}</span></h2>
+  return `<section class="card"><div class="th"><div><h2>🚨 Alerts · สาขา No Sale <span class="note">— ยังไม่มียอด Device เลยในเดือนนี้ (1–${D.day} ${MTH()}) · นับเฉพาะสาขาที่มีเป้า${MK()}</span></h2>
   <div class="nsk"><span><b class="r">${ns.length}</b> / ${tg.length} สาขา No Sale (${pct(ns.length/tg.length,0)})</span><span><b class="y">${ns.filter(x=>x.o.sq>0).length}</b> มีของแต่ยังไม่ขาย</span><span><b class="r">${ns.filter(x=>!x.o.sq).length}</b> ไม่มีของ</span></div></div>
   <div class="seg">${[['area','By Area'],['type','By Type Shop'],['shop','By Shop']].map(([k,l])=>`<button data-ns="${k}" class="${lv===k?'on':''}">${l}</button>`).join('')}</div></div><div class="tw" style="max-height:520px">${body}</div></section>`}
 
@@ -1101,7 +1101,7 @@ function vBrand(rs){const G=Object.entries(group(rs,r=>r.md.brand)).map(([k,o])=
   const mix=G.map(([k,m])=>[k,m.act/tt]).sort((a,b)=>b[1]-a[1]);const tm=G.reduce((s,x)=>s+x[1].tgt,0)||1;const tmix=Object.fromEntries(G.map(([k,m])=>[k,m.tgt/tm]));
   return kpis(rs,r=>r.md.brand,'BRAND')+`<section class="grid2"><div class="card"><p class="ct">%Runrate by Brand</p><p class="cs">เส้นประ = 100% เป้าสะสม</p>${rrBars(G.map(([k,m])=>[k,m.rr]))}</div>
   <div class="card"><p class="ct">Mix ยอดขาย vs Mix เป้า by Brand</p><p class="cs">แท่ง = สัดส่วน Actual (${S.m==='a'?'Net':'Qty'}) · ตัวเลขเทา = สัดส่วนในเป้า</p><div class="bars">${mix.map(([k,v])=>`<div class="br"><span class="lb">${esc(k)}</span><div class="trk"><div class="bar" style="width:${Math.min(100,v/Math.max(...mix.map(x=>x[1]))*100)}%;background:#93C5FD"></div></div><span class="v num">${pct(v)} <small style="color:var(--mut);font-weight:500">/${pct(tmix[k],0)}</small></span></div>`).join('')}</div></div></section>`
-  +`<section class="grid2"><div class="card"><p class="ct">%MoM by Brand</p><p class="cs">Runrate เทียบยอดขาย พ.ย. ทั้งเดือน${MK()}</p>${chgBars(G.map(([k,m])=>[k,m.mom]))}</div><div class="card"><p class="ct">%WoW by Brand</p><p class="cs">วันนี้เทียบวันเดียวกันสัปดาห์ก่อน${MK()}</p>${chgBars(G.map(([k,m])=>[k,m.wow]))}</div></section>`
+  +`<section class="grid2"><div class="card"><p class="ct">%MoM by Brand</p><p class="cs">Runrate เทียบยอดขาย ${PMTH()} ทั้งเดือน${MK()}</p>${chgBars(G.map(([k,m])=>[k,m.mom]))}</div><div class="card"><p class="ct">%WoW by Brand</p><p class="cs">วันนี้เทียบวันเดียวกันสัปดาห์ก่อน${MK()}</p>${chgBars(G.map(([k,m])=>[k,m.wow]))}</div></section>`
   +perfTable(rs,r=>r.md.brand,k=>k,{title:'Brand Performance',hd:'BRAND',attr:'brand'})}
 function vModel(rs){const q=S.mq.trim().toLowerCase();const rs2=q?rs.filter(r=>r.md.name.toLowerCase().includes(q)):rs;
   const bm={};MD.forEach(m=>bm[m.name]=m.brand);
@@ -1241,7 +1241,8 @@ function skuDrill(mi){
 }
 /* ---------- ALL BRAND · Daily · WoW · MoM ---------- */
 const BCAT=b=>b==='IPHONE'?'APPLE IPHONE':b==='IPAD'?'APPLE IPAD':'INTER BRAND';
-const HOL=new Set(['2026-10-13','2026-10-23','2026-12-05','2026-12-10','2026-12-31']);
+const THM=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];const MTH=()=>THM[+D.asof.slice(5,7)-1],PMTH=()=>THM[(+D.asof.slice(5,7)+10)%12];
+const HOL=new Set(['2026-10-13','2026-10-23','2026-12-05','2026-12-10','2026-12-31','2027-01-01']);
 const D0=()=>new Date(D.daily.start+'T00:00:00');
 const NETOK=()=>!!(D.daily&&D.daily.net);
 const cubeRows=()=>{if(S.m!=='a'||!NETOK())return D.daily.rows;if(!D.daily.rowsN){const u=D.daily.netUnit||100;D.daily.rowsN=D.daily.rows.map((r,i)=>[r[0],r[1],D.daily.net[i].map(x=>x*u)])}return D.daily.rowsN};
