@@ -76,7 +76,7 @@ COLS = ['s','m','tq','tn','pc','as','aq','an','dq','dn','nq','nn','lq','ln','sq'
 R = collections.defaultdict(lambda: [0.0] * 24)
 for shop, sm, tq, tn, pc, ass in T['rows']:
     a = R[(shop, keys.index(sm))]; a[0] += tq; a[1] += tn; a[2] = max(a[2], pc); a[3] = max(a[3], ass)
-for shop, k, nq, nn in load('history/nov_by_key.json')['rows']:
+for shop, k, nq, nn in load('history/prev_by_key.json' if os.path.exists(os.path.join(P,'history/prev_by_key.json')) else 'history/nov_by_key.json')['rows']:
     if shop in sidx: a = R[(shop, k)]; a[8] += nq; a[9] += nn
 daily = {}; dailyN = {}; STAFF = collections.defaultdict(lambda: [0] * 11); SNAME = {}
 out_sh = collections.Counter()
@@ -110,13 +110,15 @@ for l in lines:
         v = [int(x) if x else 0 for x in a[3].split('.')] if len(a) > 3 else []
         dailyN[(a[1], a[2])] = v + [0] * (asd.day - len(v))
 
-H = load('history/daily_oct_nov.json'); nh = H['n']
+DH = 'history/daily_hist.json' if os.path.exists(os.path.join(P, 'history/daily_hist.json')) else 'history/daily_oct_nov.json'
+H = load(DH); nh = H['n']
 cube = {(s, b): v[:nh] + [0] * asd.day for s, b, v in H['rows']}
 for k, v in daily.items():
     cube.setdefault(k, [0] * (nh + asd.day))[nh:nh + asd.day] = v[:asd.day]
 cubeN = None
-if os.path.exists(os.path.join(P, 'history/daily_oct_nov_net.json')):
-    HN = load('history/daily_oct_nov_net.json'); assert HN['start'] == H['start'] and HN['n'] == nh
+DHN = DH.replace('.json', '_net.json')
+if os.path.exists(os.path.join(P, DHN)):
+    HN = load(DHN); assert HN['start'] == H['start'] and HN['n'] == nh
     hn = {(s, b): v for s, b, v in HN['rows']}
     cubeN = {k: (hn.get(k, [0] * nh)[:nh] + [0] * asd.day) for k in cube}
     for k, v in hn.items(): cubeN.setdefault(k, v[:nh] + [0] * asd.day); cube.setdefault(k, [0] * (nh + asd.day))
@@ -140,11 +142,11 @@ out = dict(asof=asof, day=asd.day, days=days_in_month, month=asd.strftime('%b %Y
            staff={'cols': ['code', 'name', 'shop', 'iq', 'in', 'pq', 'pn', 'oq', 'on', 'w1', 'w2', 'w3', 'w4', 'td'],
                   'rows': [[k, SNAME.get(k, ''), sidx[sh], *[int(round(x)) for x in v]] for (k, sh), v in STAFF.items()],
                   'apple': (load('apple_staff.json') if os.path.exists(os.path.join(P, 'apple_staff.json')) else []),
-                  'lm': (json.load(open(os.path.join(P, 'history', 'staff_2026-11.json'))) if os.path.exists(os.path.join(P, 'history', 'staff_2026-11.json')) else None)} if STAFF else None,
+                  'lm': (json.load(open(os.path.join(P, 'history', 'staff_prev.json'))) if os.path.exists(os.path.join(P, 'history', 'staff_prev.json')) else None)} if STAFF else None,
            daily=dict({'start': H['start'], 'n': nh + asd.day, 'rows': [[sidx[s], b, v] for (s, b), v in cube.items() if s in sidx]},
                       **({'net': [cubeN.get((s, b), [0] * (nh + asd.day)) for (s, b), v in cube.items() if s in sidx], 'netUnit': 100} if cubeN else {})),
            src={'target': T['source'],
-                'sale': f'TSM Inventory · Daily Sales Report (บ.ไวร์เออ แอนด์ ไวร์เลส) 1–{asd.day} {asd.strftime("%b")} {asd.year} ถึงบิล {lastbill} · H/S + IPAD · พ.ย. จากไฟล์ประวัติ',
+                'sale': f'TSM Inventory · Daily Sales Report (บ.ไวร์เออ แอนด์ ไวร์เลส) 1–{asd.day} {asd.strftime("%b")} {asd.year} ถึงบิล {lastbill} · H/S + IPAD · เดือนก่อนจากไฟล์ประวัติ',
                 'stock': f'Stock Balance Summary By Product (Retail) ณ {asd.day} {asd.strftime("%b")} {asd.year} · ไม่รวมเครื่อง DEMO',
                 'phase': PH['src'], 'daily': 'Daily Sales Report 1 ต.ค. 2026 – วันล่าสุด · หน่วยเครื่อง ราย Shop × Brand × วัน'})
 if os.path.exists(os.path.join(P, 'focus_pop20.json')):
